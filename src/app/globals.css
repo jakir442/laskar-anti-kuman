@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+/* =========================================================
+   LASKAR ANTI KUMAN — Color System v1.0
+   Sumber kebenaran warna untuk Next.js + Tailwind CSS v4.
+   Phaser memakai konstanta yang sama di src/game/colors.ts
+   ========================================================= */
+
+/* ---------- 1. SKALA WARNA ---------- */
+@theme {
+  /* Primary — Mint Green (brand, tombol utama, indikator berhasil) */
+  --color-primary-50: #ecfdf5;
+  --color-primary-100: #d1fae5;
+  --color-primary-300: #6ee7b7;
+  --color-primary-400: #34d399;
+  --color-primary-500: #10b981;
+  --color-primary-600: #059669;
+  --color-primary-700: #047857;
+  --color-primary-900: #064e3b;
+
+  /* Secondary — Sky Blue (informasi, edukasi, aliran udara) */
+  --color-secondary-50: #f0f9ff;
+  --color-secondary-100: #e0f2fe;
+  --color-secondary-300: #7dd3fc;
+  --color-secondary-500: #0ea5e9;
+  --color-secondary-600: #0284c7;
+  --color-secondary-700: #0369a1;
+  --color-secondary-900: #0c4a6e;
+
+  /* Accent — Warm Yellow (reward, bintang, poin, sorotan interaksi) */
+  --color-accent-50: #fffbeb;
+  --color-accent-100: #fef3c7;
+  --color-accent-300: #fcd34d;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-accent-700: #b45309;
+  --color-accent-900: #78350f;
+
+  /* Danger — Germ Red (bahaya, error, nyawa berkurang; gunakan hemat) */
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-danger-800: #991b1b;
+
+  /* Neutral — prefix "ink" (bukan "neutral") agar tidak menimpa
+     palet bawaan Tailwind v4 */
+  --color-ink-0: #ffffff;
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+}
+
+/* ---------- 2. TOKEN SEMANTIK & FONT ---------- */
+@theme inline {
+  /* Permukaan & teks */
+  --color-background: var(--color-ink-50);
+  --color-foreground: var(--color-ink-900);
+  --color-surface: var(--color-ink-0);
+  --color-surface-muted: var(--color-ink-100);
+  --color-border: var(--color-ink-200);
+  --color-border-strong: var(--color-ink-500);
+  --color-muted-foreground: var(--color-ink-600);
+
+  /* Primary / interaktif
+     Teks di atas primary WAJIB gelap (putih di mint hanya 2,54:1) */
+  --color-primary: var(--color-primary-500);
+  --color-primary-foreground: var(--color-ink-900);
+  --color-primary-hover: var(--color-primary-400);
+  --color-primary-pressed: var(--color-primary-600);
+  --color-interactive: var(--color-primary-700);
+  --color-interactive-hover: var(--color-primary-900);
+
+  /* Secondary & accent */
+  --color-secondary: var(--color-secondary-500);
+  --color-secondary-strong: var(--color-secondary-700);
+  --color-accent: var(--color-accent-500);
+  --color-accent-soft: var(--color-accent-300);
+
+  /* Status */
+  --color-success: var(--color-primary-600);
+  --color-info: var(--color-secondary-600);
+  --color-warning: var(--color-accent-500);
+  --color-danger: var(--color-danger-600);
+
+  /* Fokus, disabled, overlay, HUD */
+  --color-focus: var(--color-secondary-700);
+  --color-focus-dark: var(--color-secondary-300);
+  --color-disabled: var(--color-ink-200);
+  --color-disabled-foreground: var(--color-ink-500);
+  --color-overlay: #0f172a99; /* 60% */
+  --color-hud: #0f172ae0; /* 88% */
+
+  /* Font (variabel dari next/font di layout.tsx) */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* ---------- 3. BASE ---------- */
+@layer base {
+  :root {
+    color-scheme: light; /* tanpa dark mode penuh, sesuai panduan */
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Cursor untuk elemen interaktif */
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
+
+  /* Cursor untuk elemen interaktif yang dinonaktifkan */
+  button:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Cincin fokus keyboard (kontras ≥ 3:1) */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Di latar gelap (HUD, modal, layar jeda) pakai cincin terang */
+  .on-dark :focus-visible {
+    outline-color: var(--color-focus-dark);
+  }
+
+  ::selection {
+    background-color: var(--color-primary-300);
+    color: var(--color-ink-900);
+  }
+
+  /* Hormati pengguna yang mengurangi animasi */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
