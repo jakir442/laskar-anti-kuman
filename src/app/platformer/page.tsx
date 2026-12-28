@@ -42,12 +42,12 @@ export default function PlatformerPage() {
           </div>
 
           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
-            Penjelajah Lingkungan Sehat
+            Guardians of Health
           </h1>
 
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 sm:text-base">
-            Jelajahi lingkungan, hadapi kuman sebagai metafora risiko, kumpulkan pengetahuan, dan
-            capai tujuan. Ingat, TBC dapat dicegah dan diobati dengan dukungan tenaga kesehatan.
+            Jadilah Guardian, bertarung bersama JAKIR, kalahkan penjaga tiap wilayah, dan rebut
+            senjata baru. Kuman dan bos adalah metafora risiko, bukan gambaran pasien. Ingat, TBC dapat dicegah dan diobati dengan dukungan tenaga kesehatan.
           </p>
         </section>
 
