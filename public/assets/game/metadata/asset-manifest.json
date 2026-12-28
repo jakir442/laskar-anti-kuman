@@ -1,0 +1,772 @@
+{
+ "sheets": [
+  {
+   "key": "hero-idle",
+   "path": "characters/hero/hero-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-idle",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "hero-run",
+   "path": "characters/hero/hero-run.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 8,
+   "columns": 8,
+   "anim": "hero-run",
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "hero-jump",
+   "path": "characters/hero/hero-jump.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-jump",
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "hero-fall",
+   "path": "characters/hero/hero-fall.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 2,
+   "columns": 2,
+   "anim": "hero-fall",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "hero-shoot",
+   "path": "characters/hero/hero-shoot.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-shoot",
+   "frameRate": 14,
+   "repeat": 0
+  },
+  {
+   "key": "hero-dash",
+   "path": "characters/hero/hero-dash.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-dash",
+   "frameRate": 16,
+   "repeat": 0
+  },
+  {
+   "key": "hero-hurt",
+   "path": "characters/hero/hero-hurt.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 2,
+   "columns": 2,
+   "anim": "hero-hurt",
+   "frameRate": 8,
+   "repeat": 0
+  },
+  {
+   "key": "hero-victory",
+   "path": "characters/hero/hero-victory.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-victory",
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "hero-defeat",
+   "path": "characters/hero/hero-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-defeat",
+   "frameRate": 6,
+   "repeat": 0
+  },
+  {
+   "key": "germ-small-idle",
+   "path": "characters/germs/germ-small/germ-small-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-idle",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "germ-small-move",
+   "path": "characters/germs/germ-small/germ-small-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-move",
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "germ-small-attack",
+   "path": "characters/germs/germ-small/germ-small-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-attack",
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "germ-small-defeat",
+   "path": "characters/germs/germ-small/germ-small-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-small-defeat",
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "germ-spiky-idle",
+   "path": "characters/germs/germ-spiky/germ-spiky-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-idle",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "germ-spiky-move",
+   "path": "characters/germs/germ-spiky/germ-spiky-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-move",
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "germ-spiky-attack",
+   "path": "characters/germs/germ-spiky/germ-spiky-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-attack",
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "germ-spiky-defeat",
+   "path": "characters/germs/germ-spiky/germ-spiky-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-spiky-defeat",
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "germ-armored-idle",
+   "path": "characters/germs/germ-armored/germ-armored-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-idle",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "germ-armored-move",
+   "path": "characters/germs/germ-armored/germ-armored-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-move",
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "germ-armored-attack",
+   "path": "characters/germs/germ-armored/germ-armored-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-attack",
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "germ-armored-defeat",
+   "path": "characters/germs/germ-armored/germ-armored-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-armored-defeat",
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "germ-fast-idle",
+   "path": "characters/germs/germ-fast/germ-fast-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-idle",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "germ-fast-move",
+   "path": "characters/germs/germ-fast/germ-fast-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-move",
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "germ-fast-attack",
+   "path": "characters/germs/germ-fast/germ-fast-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-attack",
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "germ-fast-defeat",
+   "path": "characters/germs/germ-fast/germ-fast-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-fast-defeat",
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "projectile",
+   "path": "effects/projectile/projectile.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "frames": 4,
+   "columns": 4,
+   "anim": "projectile",
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "trail",
+   "path": "effects/projectile/trail.png",
+   "frameWidth": 64,
+   "frameHeight": 32,
+   "frames": 4,
+   "columns": 4,
+   "anim": "trail",
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "impact-small",
+   "path": "effects/impact/impact-small.png",
+   "frameWidth": 48,
+   "frameHeight": 48,
+   "frames": 6,
+   "columns": 6,
+   "anim": "impact-small",
+   "frameRate": 18,
+   "repeat": 0
+  },
+  {
+   "key": "impact-large",
+   "path": "effects/impact/impact-large.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "impact-large",
+   "frameRate": 18,
+   "repeat": 0
+  },
+  {
+   "key": "dash-trail",
+   "path": "effects/dash/dash-trail.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "dash-trail",
+   "frameRate": 16,
+   "repeat": 0
+  },
+  {
+   "key": "damage-flash",
+   "path": "effects/impact/damage-flash.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "damage-flash",
+   "frameRate": 16,
+   "repeat": 0
+  },
+  {
+   "key": "shield-activate",
+   "path": "effects/shield/shield-activate.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "shield-activate",
+   "frameRate": 14,
+   "repeat": 0
+  },
+  {
+   "key": "healing",
+   "path": "effects/healing/healing.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 6,
+   "columns": 6,
+   "anim": "healing",
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "defeat-particles",
+   "path": "effects/defeat/defeat-particles.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "defeat-particles",
+   "frameRate": 14,
+   "repeat": 0
+  },
+  {
+   "key": "victory-sparkle",
+   "path": "effects/defeat/victory-sparkle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "victory-sparkle",
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "item-health-float",
+   "path": "items/health-float.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "item-health-float",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "item-shield-float",
+   "path": "items/shield-float.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "item-shield-float",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "item-energy-float",
+   "path": "items/energy-float.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "item-energy-float",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "item-knowledge-token-float",
+   "path": "items/knowledge-token-float.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "item-knowledge-token-float",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "item-checkpoint-float",
+   "path": "items/checkpoint-float.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "item-checkpoint-float",
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "checkpoint-structure",
+   "path": "environments/props/checkpoint-structure.png",
+   "frameWidth": 96,
+   "frameHeight": 128,
+   "frames": 2,
+   "columns": 2,
+   "anim": null,
+   "frameRate": 0,
+   "repeat": -1
+  },
+  {
+   "key": "exit-gate",
+   "path": "environments/props/exit-gate.png",
+   "frameWidth": 128,
+   "frameHeight": 160,
+   "frames": 2,
+   "columns": 2,
+   "anim": null,
+   "frameRate": 0,
+   "repeat": -1
+  },
+  {
+   "key": "vent-fan",
+   "path": "environments/props/ventilation-fan-spin.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "vent-fan",
+   "frameRate": 12,
+   "repeat": -1
+  },
+  {
+   "key": "airflow",
+   "path": "environments/props/airflow.png",
+   "frameWidth": 96,
+   "frameHeight": 64,
+   "frames": 4,
+   "columns": 4,
+   "anim": "airflow",
+   "frameRate": 8,
+   "repeat": -1
+  }
+ ],
+ "images": [
+  {
+   "key": "item-health",
+   "path": "items/health.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "item-shield",
+   "path": "items/shield.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "item-energy",
+   "path": "items/energy.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "item-knowledge-token",
+   "path": "items/knowledge-token.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "item-checkpoint",
+   "path": "items/checkpoint.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "tiles",
+   "path": "environments/tilesets/community-tiles.png",
+   "width": 256,
+   "height": 192
+  },
+  {
+   "key": "bg-sky",
+   "path": "environments/backgrounds/01-sky.png",
+   "width": 1280,
+   "height": 544
+  },
+  {
+   "key": "bg-city",
+   "path": "environments/backgrounds/02-city.png",
+   "width": 1280,
+   "height": 544
+  },
+  {
+   "key": "bg-front",
+   "path": "environments/backgrounds/03-foreground.png",
+   "width": 1280,
+   "height": 544
+  },
+  {
+   "key": "prop-open-window",
+   "path": "environments/props/open-window.png",
+   "width": 96,
+   "height": 96
+  },
+  {
+   "key": "prop-ventilation-fan",
+   "path": "environments/props/ventilation-fan.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "prop-tissue-reminder",
+   "path": "environments/props/tissue-reminder.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "prop-mask-icon",
+   "path": "environments/props/mask-icon.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "prop-healthcare-facility-sign",
+   "path": "environments/props/healthcare-facility-sign.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "prop-community-support",
+   "path": "environments/props/community-support.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "prop-info-marker",
+   "path": "environments/props/info-marker.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "cloud-1",
+   "path": "environments/props/cloud-1.png",
+   "width": 112,
+   "height": 60
+  },
+  {
+   "key": "cloud-2",
+   "path": "environments/props/cloud-2.png",
+   "width": 89,
+   "height": 48
+  },
+  {
+   "key": "cloud-3",
+   "path": "environments/props/cloud-3.png",
+   "width": 67,
+   "height": 36
+  },
+  {
+   "key": "building-1",
+   "path": "environments/props/building-1.png",
+   "width": 128,
+   "height": 192
+  },
+  {
+   "key": "building-2",
+   "path": "environments/props/building-2.png",
+   "width": 160,
+   "height": 224
+  },
+  {
+   "key": "building-3",
+   "path": "environments/props/building-3.png",
+   "width": 112,
+   "height": 160
+  },
+  {
+   "key": "ui-heart-full",
+   "path": "ui/hud/heart-full.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-heart-empty",
+   "path": "ui/hud/heart-empty.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-shield",
+   "path": "ui/hud/shield.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-score",
+   "path": "ui/hud/score.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-timer",
+   "path": "ui/hud/timer.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-checkpoint",
+   "path": "ui/hud/checkpoint.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-mission-marker",
+   "path": "ui/hud/mission-marker.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-victory-emblem",
+   "path": "ui/hud/victory-emblem.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-defeat-emblem",
+   "path": "ui/hud/defeat-emblem.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-arrow-right",
+   "path": "ui/icons/arrow-right.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-arrow-down",
+   "path": "ui/icons/arrow-down.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-arrow-left",
+   "path": "ui/icons/arrow-left.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-arrow-up",
+   "path": "ui/icons/arrow-up.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-jump",
+   "path": "ui/icons/jump.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-shoot",
+   "path": "ui/icons/shoot.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-dash",
+   "path": "ui/icons/dash.png",
+   "width": 64,
+   "height": 64
+  },
+  {
+   "key": "ui-energy-frame",
+   "path": "ui/hud/energy-frame.png",
+   "width": 192,
+   "height": 32
+  },
+  {
+   "key": "ui-energy-fill",
+   "path": "ui/hud/energy-fill.png",
+   "width": 184,
+   "height": 24
+  },
+  {
+   "key": "button-normal",
+   "path": "ui/buttons/button-normal.png",
+   "width": 192,
+   "height": 64
+  },
+  {
+   "key": "button-hover",
+   "path": "ui/buttons/button-hover.png",
+   "width": 192,
+   "height": 64
+  },
+  {
+   "key": "button-pressed",
+   "path": "ui/buttons/button-pressed.png",
+   "width": 192,
+   "height": 64
+  },
+  {
+   "key": "button-disabled",
+   "path": "ui/buttons/button-disabled.png",
+   "width": 192,
+   "height": 64
+  }
+ ],
+ "svg": [
+  "ui/hud/heart-full.svg",
+  "ui/hud/heart-empty.svg",
+  "ui/hud/shield.svg",
+  "ui/hud/score.svg",
+  "ui/hud/timer.svg",
+  "ui/hud/checkpoint.svg",
+  "ui/hud/mission-marker.svg",
+  "ui/hud/victory-emblem.svg",
+  "ui/hud/defeat-emblem.svg",
+  "ui/icons/arrow-right.svg",
+  "ui/icons/arrow-down.svg",
+  "ui/icons/arrow-left.svg",
+  "ui/icons/arrow-up.svg",
+  "ui/icons/jump.svg",
+  "ui/icons/shoot.svg",
+  "ui/icons/dash.svg"
+ ]
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
@@ -17,11 +18,9 @@ type IconName =
   | "star"
   | "home"
   | "school"
-  | "clinic";
-
-/* ------------------------------------------------------------------ */
-/* Data                                                                */
-/* ------------------------------------------------------------------ */
+  | "clinic"
+  | "book"
+  | "jump";
 
 const steps: { number: string; title: string; description: string; icon: IconName }[] = [
   {
@@ -79,9 +78,9 @@ const chapters: {
 ];
 
 const stats = [
+  { value: "3", label: "Mode permainan" },
   { value: "3", label: "Bab cerita" },
-  { value: "2", label: "Kemungkinan ending" },
-  { value: "0–100%", label: "Skor pencegahan" },
+  { value: "100%", label: "Semangat sehat" },
 ];
 
 const easing = [0.22, 1, 0.36, 1] as const;
@@ -95,21 +94,12 @@ const fadeUp: Variants = {
   }),
 };
 
-/* ------------------------------------------------------------------ */
-/* Gaya tombol bergaya game (tepi bawah 3D)                            */
-/* Teks tombol hijau selalu gelap agar kontras lolos (7,04:1)          */
-/* ------------------------------------------------------------------ */
-
 const buttonBase =
   "inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-2xl px-6 py-3 text-base font-extrabold transition-all duration-150 focus-visible:outline-offset-4";
 
 const buttonPrimary = `${buttonBase} bg-primary text-primary-foreground shadow-[0_5px_0_0_var(--color-primary-700)] hover:bg-primary-hover active:translate-y-[3px] active:bg-primary-pressed active:shadow-[0_2px_0_0_var(--color-primary-700)]`;
 
 const buttonSecondary = `${buttonBase} border-2 border-secondary-strong bg-surface text-secondary-strong shadow-[0_4px_0_0_var(--color-secondary-300)] hover:bg-secondary-100 active:translate-y-[2px] active:bg-secondary-300 active:text-secondary-900 active:shadow-[0_2px_0_0_var(--color-secondary-300)]`;
-
-/* ------------------------------------------------------------------ */
-/* Ikon                                                                */
-/* ------------------------------------------------------------------ */
 
 const iconPaths: Record<IconName, ReactNode> = {
   search: (
@@ -159,6 +149,18 @@ const iconPaths: Record<IconName, ReactNode> = {
       <path d="M12 8v8M8 12h8" />
     </>
   ),
+  book: (
+    <>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
+      <path d="M4 6h16M8 10h8M8 14h6" />
+    </>
+  ),
+  jump: (
+    <>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 5v14M5 19h14" />
+    </>
+  ),
 };
 
 function Icon({ name, className = "size-6" }: { name: IconName; className?: string }) {
@@ -178,32 +180,27 @@ function Icon({ name, className = "size-6" }: { name: IconName; className?: stri
   );
 }
 
-/* Logo ikon: perisai mint + centang, sesuai panduan logo */
 function LogoMark({ className = "size-11" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+    <svg viewBox="140 146.5 232 232" aria-hidden="true" className={className}>
       <path
-        d="M12 2.5 20 5v6.5c0 4.7-3.2 8.2-8 10-4.8-1.8-8-5.3-8-10V5l8-2.5Z"
-        fill="var(--color-primary-500)"
-        stroke="var(--color-ink-900)"
-        strokeWidth="1.6"
+        d="M256 140 L361 176 V258 C361 320 320 362 256 385 C192 362 151 320 151 258 V176 Z"
+        fill="#10B981"
+        stroke="#0F172A"
+        strokeWidth="17"
         strokeLinejoin="round"
       />
       <path
-        d="m8.4 12.2 2.6 2.6 4.8-5.6"
+        d="M208 262 L242 296 L308 222"
         fill="none"
-        stroke="var(--color-ink-900)"
-        strokeWidth="2.2"
+        stroke="#0F172A"
+        strokeWidth="28"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Ilustrasi utama                                                     */
-/* ------------------------------------------------------------------ */
 
 function GameIllustration() {
   return (
@@ -331,10 +328,6 @@ function GameIllustration() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Elemen dekoratif kecil                                              */
-/* ------------------------------------------------------------------ */
-
 function FloatingStar({ className, delay = 0 }: { className: string; delay?: number }) {
   return (
     <motion.span
@@ -348,9 +341,9 @@ function FloatingStar({ className, delay = 0 }: { className: string; delay?: num
   );
 }
 
-/* Contoh indikator skor ala HUD (dekoratif) */
 function ScoreChip({ className = "" }: { className?: string }) {
   const circumference = 2 * Math.PI * 18;
+
   return (
     <div
       aria-hidden="true"
@@ -380,6 +373,7 @@ function ScoreChip({ className = "" }: { className?: string }) {
           86%
         </text>
       </svg>
+
       <span className="text-left leading-tight">
         <span className="block text-[11px] font-extrabold text-foreground">Skor</span>
         <span className="block text-[10px] text-muted-foreground">contoh tampilan</span>
@@ -411,10 +405,6 @@ function Reveal({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Komponen utama                                                      */
-/* ------------------------------------------------------------------ */
-
 type GameMenuProps = {
   onStartGame: () => void;
 };
@@ -424,6 +414,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
   const triggerRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+
   const isOpen = activePanel !== null;
 
   function openPanel(panel: InfoPanel, event: MouseEvent<HTMLElement>) {
@@ -435,7 +426,6 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
     setActivePanel(null);
   }
 
-  /* Dialog: kunci scroll, fokus awal, jebakan fokus, tombol Escape, kembalikan fokus */
   useEffect(() => {
     if (!isOpen) return;
 
@@ -443,9 +433,10 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
     document.body.style.overflow = "hidden";
     const trigger = triggerRef.current;
 
-    function getFocusable() {
+    function getFocusable(): HTMLElement[] {
       const node = dialogRef.current;
-      if (!node) return [] as HTMLElement[];
+      if (!node) return [];
+
       return Array.from(
         node.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])'),
       ).filter((element) => !element.hasAttribute("disabled"));
@@ -490,12 +481,11 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
       ? "Cara Bermain"
       : activePanel === "about-tb"
         ? "Mengenal TBC"
-        : "Misi pertamamu";
+        : "Pilih Mode Permainan";
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-dvh overflow-x-clip bg-background text-foreground">
-        {/* Lewati ke konten (aksesibilitas keyboard) */}
         <a
           href="#konten"
           className="sr-only z-[60] rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -516,9 +506,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
           />
         </div>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Navigasi                                                    */}
-        {/* ---------------------------------------------------------- */}
+        {/* Navigasi */}
         <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-md">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-12">
             <Link
@@ -526,13 +514,13 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
               aria-label="Laskar Anti Kuman, beranda"
               className="group flex items-center gap-3 rounded-xl"
             >
-              <LogoMark className="size-11 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105" />
-              <span className="leading-tight">
-                <span className="block text-sm font-extrabold tracking-tight sm:text-base">
-                  Laskar Anti Kuman
-                </span>
-                <span className="block text-xs text-muted-foreground">Game edukasi kesehatan</span>
-              </span>
+              <Image
+                src="/logo/logo-horizontal.svg"
+                alt="Laskar Anti Kuman"
+                width={155}
+                height={44}
+                priority
+              />
             </Link>
 
             <nav aria-label="Navigasi utama" className="flex items-center gap-1 sm:gap-2">
@@ -543,12 +531,21 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
               >
                 Cara Bermain
               </button>
+
+              <a
+                href="#mode-permainan"
+                className="hidden min-h-11 rounded-xl px-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground md:inline-flex md:items-center"
+              >
+                Mode Game
+              </a>
+
               <a
                 href="#bab"
                 className="hidden min-h-11 rounded-xl px-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground md:inline-flex md:items-center"
               >
                 Bab Cerita
               </a>
+
               <button
                 type="button"
                 onClick={(event) => openPanel("about-tb", event)}
@@ -561,9 +558,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
         </header>
 
         <main id="konten" className="relative z-10">
-          {/* -------------------------------------------------------- */}
-          {/* Hero                                                      */}
-          {/* -------------------------------------------------------- */}
+          {/* Hero */}
           <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:grid-cols-[1.05fr_.95fr] lg:gap-14 lg:px-12 lg:pt-16">
             <div className="relative">
               <motion.p
@@ -596,7 +591,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                 className="mt-5 max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"
               >
                 Petualangan seru untuk mengenal TBC, memilih kebiasaan sehat, dan melindungi diri
-                serta orang-orang di sekitar kita. Siap menjalankan misimu?
+                serta orang-orang di sekitar kita. Pilih cara bermain yang paling kamu sukai!
               </motion.p>
 
               <motion.div
@@ -611,7 +606,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                   onClick={(event) => openPanel("intro", event)}
                   className={`${buttonPrimary} w-full sm:w-auto sm:px-8`}
                 >
-                  Mulai Bermain
+                  Pilih Permainan
                   <Icon name="arrow" className="size-5" />
                 </button>
 
@@ -630,15 +625,15 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                 initial="hidden"
                 animate="visible"
                 custom={0.32}
-                className="mt-6 text-sm text-muted-foreground"
+                className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
               >
-                Mau langsung beraksi?{" "}
+                Atau langsung main:
                 <Link
-                  href="/shooter"
+                  href="/platformer"
                   className="inline-flex items-center gap-1.5 rounded-md font-bold text-interactive underline decoration-primary-300 decoration-2 underline-offset-4 transition-colors hover:text-interactive-hover"
                 >
-                  <Icon name="gamepad" className="size-4" />
-                  Coba Misi Lawan Kuman
+                  <Icon name="jump" className="size-4" />
+                  Penjelajah Lingkungan Sehat
                 </Link>
               </motion.p>
 
@@ -699,7 +694,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                   <div>
                     <p className="text-sm font-extrabold">Setiap pilihan berarti!</p>
                     <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                      Raih skor dengan tindakan pencegahan yang tepat.
+                      Belajar pencegahan TBC melalui cerita dan permainan.
                     </p>
                   </div>
                 </div>
@@ -707,10 +702,101 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
             </motion.div>
           </section>
 
-          {/* -------------------------------------------------------- */}
-          {/* Cara bermain                                              */}
-          {/* -------------------------------------------------------- */}
-          <section id="cara-bermain" className="scroll-mt-24 border-y border-border bg-surface">
+          {/* Pilihan mode permainan */}
+          <section id="mode-permainan" className="scroll-mt-24 border-y border-border bg-surface">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
+              <Reveal className="mx-auto max-w-2xl text-center">
+                <p className="text-xs font-extrabold tracking-[.2em] text-primary-700">
+                  PILIH PETUALANGAN
+                </p>
+                <h2 className="mt-3 text-balance text-2xl font-black tracking-tight sm:text-4xl">
+                  Tiga cara, satu misi
+                </h2>
+                <p className="mt-3 text-pretty leading-7 text-muted-foreground">
+                  Pelajari pencegahan TBC melalui cerita interaktif, aksi arcade, atau petualangan
+                  platformer.
+                </p>
+              </Reveal>
+
+              <div className="mt-10 grid gap-5 lg:grid-cols-3">
+                {/* Visual Novel */}
+                <Reveal className="h-full">
+                  <article className="flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
+                    <span className="flex size-14 items-center justify-center rounded-2xl border-2 border-ink-900 bg-primary-100 text-primary-900">
+                      <Icon name="book" className="size-7" />
+                    </span>
+
+                    <p className="mt-5 text-xs font-extrabold tracking-wide text-primary-700">
+                      MODE 01
+                    </p>
+                    <h3 className="mt-1 text-xl font-black">Cerita Interaktif</h3>
+                    <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+                      Ikuti kisah sehari-hari, pilih tindakan yang tepat, dan pelajari dampak
+                      keputusanmu terhadap kesehatan lingkungan.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={onStartGame}
+                      className={`${buttonPrimary} mt-6 w-full`}
+                    >
+                      <Icon name="play" className="size-5 fill-current" />
+                      Mulai Cerita
+                    </button>
+                  </article>
+                </Reveal>
+
+                {/* Shooter */}
+                <Reveal delay={0.08} className="h-full">
+                  <article className="flex h-full flex-col rounded-3xl border-2 border-secondary-strong bg-secondary-50 p-6 shadow-[0_5px_0_0_var(--color-secondary-strong)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-secondary-strong)]">
+                    <span className="flex size-14 items-center justify-center rounded-2xl bg-secondary-strong text-ink-0">
+                      <Icon name="gamepad" className="size-7" />
+                    </span>
+
+                    <p className="mt-5 text-xs font-extrabold tracking-wide text-secondary-900">
+                      MODE 02
+                    </p>
+                    <h3 className="mt-1 text-xl font-black text-secondary-900">Misi Lawan Kuman</h3>
+                    <p className="mt-3 flex-1 text-sm leading-6 text-secondary-900">
+                      Mainkan mini-game aksi 2D, hindari bahaya, kumpulkan item, dan selesaikan
+                      tantangan dengan refleksmu.
+                    </p>
+
+                    <Link href="/shooter" className={`${buttonSecondary} mt-6 w-full`}>
+                      Mainkan Shooter
+                      <Icon name="arrow" className="size-5" />
+                    </Link>
+                  </article>
+                </Reveal>
+
+                {/* Platformer */}
+                <Reveal delay={0.16} className="h-full">
+                  <article className="flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
+                    <span className="flex size-14 items-center justify-center rounded-2xl border-2 border-ink-900 bg-accent-100 text-ink-900">
+                      <Icon name="jump" className="size-7" />
+                    </span>
+
+                    <p className="mt-5 text-xs font-extrabold tracking-wide text-primary-700">
+                      MODE 03
+                    </p>
+                    <h3 className="mt-1 text-xl font-black">Penjelajah Lingkungan Sehat</h3>
+                    <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+                      Jelajahi level, melompat antarpijakan, kumpulkan pengetahuan, dan capai
+                      gerbang akhir sambil mempelajari lingkungan sehat.
+                    </p>
+
+                    <Link href="/platformer" className={`${buttonPrimary} mt-6 w-full`}>
+                      Mulai Petualangan
+                      <Icon name="arrow" className="size-5" />
+                    </Link>
+                  </article>
+                </Reveal>
+              </div>
+            </div>
+          </section>
+
+          {/* Cara bermain */}
+          <section id="cara-bermain" className="scroll-mt-24">
             <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
               <Reveal className="mx-auto max-w-2xl text-center">
                 <p className="text-xs font-extrabold tracking-[.2em] text-primary-700">
@@ -738,6 +824,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                             {item.number}
                           </span>
                         </div>
+
                         <h3 className="mt-5 text-lg font-extrabold">{item.title}</h3>
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                           {item.description}
@@ -750,10 +837,8 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
             </div>
           </section>
 
-          {/* -------------------------------------------------------- */}
-          {/* Bab cerita                                                */}
-          {/* -------------------------------------------------------- */}
-          <section id="bab" className="scroll-mt-24">
+          {/* Bab cerita */}
+          <section id="bab" className="scroll-mt-24 border-y border-border bg-surface">
             <div className="mx-auto max-w-7xl px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
               <Reveal className="mx-auto max-w-2xl text-center">
                 <p className="text-xs font-extrabold tracking-[.2em] text-secondary-strong">
@@ -778,6 +863,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                           <Icon name={chapter.icon} className="size-8" />
                         </span>
                       </div>
+
                       <div className="p-5">
                         <p className="text-xs font-extrabold tracking-wide text-primary-700">
                           {chapter.label.toUpperCase()}
@@ -794,10 +880,8 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
             </div>
           </section>
 
-          {/* -------------------------------------------------------- */}
-          {/* Mini-game & Tentang TBC                                   */}
-          {/* -------------------------------------------------------- */}
-          <section id="tentang" className="scroll-mt-24 px-4 pb-14 sm:px-8 sm:pb-20 lg:px-12">
+          {/* Edukasi TBC */}
+          <section id="tentang" className="scroll-mt-24 px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
             <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2">
               <Reveal>
                 <div className="flex h-full flex-col justify-between gap-6 rounded-3xl border-2 border-secondary-strong bg-secondary-50 p-6 sm:p-8">
@@ -809,12 +893,13 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                       Misi Lawan Kuman
                     </h2>
                     <p className="mt-2 max-w-md text-sm leading-6 text-secondary-900">
-                      Mini-game aksi 2D: tembakkan semprotan bersih, kumpulkan bintang, dan jaga
-                      nyawamu. Kuman di sini hanya metafora risiko, bukan gambaran pasien.
+                      Mini-game aksi 2D untuk menguji refleks dan mengenalkan kebiasaan sehat. Kuman
+                      dalam permainan merupakan metafora risiko, bukan gambaran pasien TBC.
                     </p>
                   </div>
+
                   <Link href="/shooter" className={`${buttonSecondary} w-full sm:w-fit`}>
-                    Main Sekarang
+                    Mainkan Shooter
                     <Icon name="arrow" className="size-5" />
                   </Link>
                 </div>
@@ -832,6 +917,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                       stigma kepada orang yang sedang sakit.
                     </p>
                   </div>
+
                   <button
                     type="button"
                     onClick={(event) => openPanel("about-tb", event)}
@@ -846,9 +932,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
           </section>
         </main>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Footer                                                      */}
-        {/* ---------------------------------------------------------- */}
+        {/* Footer */}
         <footer className="relative z-10 border-t border-border bg-background px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 text-center text-xs leading-6 text-muted-foreground sm:px-8">
           <div className="mx-auto flex max-w-xl flex-col items-center">
             <LogoMark className="size-9" />
@@ -858,9 +942,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
           </div>
         </footer>
 
-        {/* ---------------------------------------------------------- */}
-        {/* Dialog                                                      */}
-        {/* ---------------------------------------------------------- */}
+        {/* Dialog */}
         <AnimatePresence>
           {activePanel && (
             <motion.div
@@ -913,6 +995,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink-900 bg-primary-100 text-primary-900">
                             <Icon name={item.icon} className="size-5" />
                           </span>
+
                           <div>
                             <h3 className="font-bold">{item.title}</h3>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -922,10 +1005,14 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                         </div>
                       ))}
 
-                      <p className="rounded-2xl bg-accent-50 p-4 text-sm leading-6 text-accent-900">
-                        Tips: baca dialog dengan teliti. Skor mencerminkan pilihan pencegahanmu,
-                        bukan jumlah kuman yang dikalahkan.
-                      </p>
+                      <div className="rounded-2xl bg-primary-50 p-4 text-sm leading-6 text-primary-900">
+                        <p className="font-extrabold">Pilih kontrol sesuai permainan</p>
+                        <ul className="mt-2 list-inside list-disc space-y-1">
+                          <li>Visual Novel: baca cerita dan pilih jawaban.</li>
+                          <li>Shooter: gunakan kontrol yang tersedia pada layar game.</li>
+                          <li>Platformer: bergerak, melompat, menembak, dan melakukan dash.</li>
+                        </ul>
+                      </div>
                     </div>
                   )}
 
@@ -960,50 +1047,84 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                   )}
 
                   {activePanel === "intro" && (
-                    <div>
-                      <div className="flex items-center gap-4 rounded-2xl bg-primary-50 p-4">
-                        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border-2 border-ink-900 bg-accent-100 text-ink-900">
-                          <Icon name="home" className="size-7" />
+                    <div className="space-y-4">
+                      <p className="text-sm leading-6 text-muted-foreground">
+                        Pilih mode permainan yang ingin kamu mainkan. Setiap mode menawarkan cara
+                        belajar yang berbeda.
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closePanel();
+                          onStartGame();
+                        }}
+                        className="flex w-full items-center gap-4 rounded-2xl border-2 border-ink-900 bg-primary-50 p-4 text-left transition-colors hover:bg-primary-100"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-ink-900 bg-primary-100 text-primary-900">
+                          <Icon name="book" className="size-6" />
                         </span>
-                        <div>
-                          <p className="text-xs font-extrabold tracking-wide text-primary-700">
-                            CHAPTER 01
-                          </p>
-                          <h3 className="mt-1 font-extrabold">Rumah Pak Budi</h3>
-                          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                            Mulai dari lingkungan rumah dan kebiasaan sehat.
-                          </p>
-                        </div>
-                      </div>
 
-                      <p className="mt-5 text-sm leading-7 text-muted-foreground">
-                        Kamu akan menghadapi situasi sehari-hari dan memilih tindakan yang membantu
-                        mengurangi risiko penularan TBC. Setiap keputusan akan memengaruhi skor
-                        pencegahanmu.
-                      </p>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-extrabold">Cerita Interaktif</span>
+                          <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                            Ikuti cerita dan pilih tindakan pencegahan.
+                          </span>
+                        </span>
 
-                      <p className="mt-3 rounded-xl border border-border p-3 text-xs leading-5 text-muted-foreground">
-                        Cerita interaktif sedang disiapkan. Pada tahap berikutnya, tombol ini akan
-                        dihubungkan ke gameplay Visual Novel.
-                      </p>
+                        <Icon name="arrow" className="size-5 shrink-0" />
+                      </button>
+
+                      <Link
+                        href="/shooter"
+                        onClick={closePanel}
+                        className="flex items-center gap-4 rounded-2xl border border-border p-4 transition-colors hover:bg-surface-muted"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary-100 text-secondary-strong">
+                          <Icon name="gamepad" className="size-6" />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-extrabold">Misi Lawan Kuman</span>
+                          <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                            Tantangan aksi arcade 2D.
+                          </span>
+                        </span>
+
+                        <Icon name="arrow" className="size-5 shrink-0" />
+                      </Link>
+
+                      <Link
+                        href="/platformer"
+                        onClick={closePanel}
+                        className="flex items-center gap-4 rounded-2xl border border-border p-4 transition-colors hover:bg-surface-muted"
+                      >
+                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-ink-900">
+                          <Icon name="jump" className="size-6" />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-extrabold">Penjelajah Lingkungan Sehat</span>
+                          <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                            Lompat, jelajahi level, dan kumpulkan pengetahuan.
+                          </span>
+                        </span>
+
+                        <Icon name="arrow" className="size-5 shrink-0" />
+                      </Link>
                     </div>
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activePanel === "intro") {
-                      closePanel();
-                      onStartGame();
-                      return;
-                    }
-                    closePanel();
-                  }}
-                  className={`${buttonPrimary} mt-7 w-full`}
-                >
-                  {activePanel === "intro" ? "Mulai Misi" : "Mengerti"}
-                </button>
+                {activePanel !== "intro" && (
+                  <button
+                    type="button"
+                    onClick={closePanel}
+                    className={`${buttonPrimary} mt-7 w-full`}
+                  >
+                    Mengerti
+                  </button>
+                )}
               </motion.div>
             </motion.div>
           )}

@@ -1,0 +1,161 @@
+{
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "facing": "right",
+ "groundLineY": 91,
+ "animations": [
+  {
+   "key": "hero-idle",
+   "path": "characters/hero/hero-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-idle",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "hero-run",
+   "path": "characters/hero/hero-run.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 8,
+   "columns": 8,
+   "anim": "hero-run",
+   "frameRate": 12,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "key": "hero-jump",
+   "path": "characters/hero/hero-jump.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-jump",
+   "frameRate": 10,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "hero-fall",
+   "path": "characters/hero/hero-fall.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 2,
+   "columns": 2,
+   "anim": "hero-fall",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1
+   ]
+  },
+  {
+   "key": "hero-shoot",
+   "path": "characters/hero/hero-shoot.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-shoot",
+   "frameRate": 14,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "hero-dash",
+   "path": "characters/hero/hero-dash.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-dash",
+   "frameRate": 16,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "hero-hurt",
+   "path": "characters/hero/hero-hurt.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 2,
+   "columns": 2,
+   "anim": "hero-hurt",
+   "frameRate": 8,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1
+   ]
+  },
+  {
+   "key": "hero-victory",
+   "path": "characters/hero/hero-victory.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-victory",
+   "frameRate": 8,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "hero-defeat",
+   "path": "characters/hero/hero-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "hero-defeat",
+   "frameRate": 6,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  }
+ ]
+}
