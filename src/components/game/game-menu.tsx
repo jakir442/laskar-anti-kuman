@@ -633,7 +633,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                   className="inline-flex items-center gap-1.5 rounded-md font-bold text-interactive underline decoration-primary-300 decoration-2 underline-offset-4 transition-colors hover:text-interactive-hover"
                 >
                   <Icon name="jump" className="size-4" />
-                  Penjelajah Lingkungan Sehat
+                  Guardians of Health
                 </Link>
               </motion.p>
 
@@ -721,15 +721,19 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
               <div className="mt-10 grid gap-5 lg:grid-cols-3">
                 {/* Visual Novel */}
                 <Reveal className="h-full">
-                  <article className="flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
-                    <span className="flex size-14 items-center justify-center rounded-2xl border-2 border-ink-900 bg-primary-100 text-primary-900">
-                      <Icon name="book" className="size-7" />
-                    </span>
+                  <article className="group flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
+                    <Image
+                      src="/logo/games/story.svg"
+                      alt="Logo Cerita Pilihan Sehat: buku terbuka dan balon dialog di dalam perisai"
+                      width={320}
+                      height={200}
+                      className="h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
 
                     <p className="mt-5 text-xs font-extrabold tracking-wide text-primary-700">
                       MODE 01
                     </p>
-                    <h3 className="mt-1 text-xl font-black">Cerita Interaktif</h3>
+                    <h3 className="mt-1 text-xl font-black">Cerita Pilihan Sehat</h3>
                     <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
                       Ikuti kisah sehari-hari, pilih tindakan yang tepat, dan pelajari dampak
                       keputusanmu terhadap kesehatan lingkungan.
@@ -748,10 +752,14 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
 
                 {/* Shooter */}
                 <Reveal delay={0.08} className="h-full">
-                  <article className="flex h-full flex-col rounded-3xl border-2 border-secondary-strong bg-secondary-50 p-6 shadow-[0_5px_0_0_var(--color-secondary-strong)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-secondary-strong)]">
-                    <span className="flex size-14 items-center justify-center rounded-2xl bg-secondary-strong text-ink-0">
-                      <Icon name="gamepad" className="size-7" />
-                    </span>
+                  <article className="group flex h-full flex-col rounded-3xl border-2 border-secondary-strong bg-secondary-50 p-6 shadow-[0_5px_0_0_var(--color-secondary-strong)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-secondary-strong)]">
+                    <Image
+                      src="/logo/games/shooter.svg"
+                      alt="Logo Misi Lawan Kuman: blaster energi dan target"
+                      width={320}
+                      height={200}
+                      className="h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
 
                     <p className="mt-5 text-xs font-extrabold tracking-wide text-secondary-900">
                       MODE 02
@@ -771,18 +779,22 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
 
                 {/* Platformer */}
                 <Reveal delay={0.16} className="h-full">
-                  <article className="flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
-                    <span className="flex size-14 items-center justify-center rounded-2xl border-2 border-ink-900 bg-accent-100 text-ink-900">
-                      <Icon name="jump" className="size-7" />
-                    </span>
+                  <article className="group flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
+                    <Image
+                      src="/logo/games/guardians.svg"
+                      alt="Logo Guardians of Health: guardian dengan blaster dan pedang energi di depan gerbang"
+                      width={320}
+                      height={200}
+                      className="h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
 
                     <p className="mt-5 text-xs font-extrabold tracking-wide text-primary-700">
                       MODE 03
                     </p>
-                    <h3 className="mt-1 text-xl font-black">Penjelajah Lingkungan Sehat</h3>
+                    <h3 className="mt-1 text-xl font-black">Guardians of Health</h3>
                     <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
-                      Jelajahi level, melompat antarpijakan, kumpulkan pengetahuan, dan capai
-                      gerbang akhir sambil mempelajari lingkungan sehat.
+                      Action platformer 3 level: tebas, tembak, kalahkan bos bersama JAKIR, dan
+                      kumpulkan senjata baru sambil belajar mencegah TBC.
                     </p>
 
                     <Link href="/platformer" className={`${buttonPrimary} mt-6 w-full`}>
@@ -1010,7 +1022,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                         <ul className="mt-2 list-inside list-disc space-y-1">
                           <li>Visual Novel: baca cerita dan pilih jawaban.</li>
                           <li>Shooter: gunakan kontrol yang tersedia pada layar game.</li>
-                          <li>Platformer: bergerak, melompat, menembak, dan melakukan dash.</li>
+                          <li>Guardians of Health: bergerak, melompat, menembak, menebas, dan dash.</li>
                         </ul>
                       </div>
                     </div>
@@ -1066,7 +1078,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                         </span>
 
                         <span className="min-w-0 flex-1">
-                          <span className="block font-extrabold">Cerita Interaktif</span>
+                          <span className="block font-extrabold">Cerita Pilihan Sehat</span>
                           <span className="mt-1 block text-sm leading-5 text-muted-foreground">
                             Ikuti cerita dan pilih tindakan pencegahan.
                           </span>
@@ -1104,9 +1116,9 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                         </span>
 
                         <span className="min-w-0 flex-1">
-                          <span className="block font-extrabold">Penjelajah Lingkungan Sehat</span>
+                          <span className="block font-extrabold">Guardians of Health</span>
                           <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                            Lompat, jelajahi level, dan kumpulkan pengetahuan.
+                            Kalahkan bos, rebut senjata, dan kumpulkan pengetahuan.
                           </span>
                         </span>
 

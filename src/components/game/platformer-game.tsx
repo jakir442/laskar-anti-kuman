@@ -1,84 +1,45 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type PhaserType from "phaser";
-import PlatformerScene from "@/game/platformer/scenes/platformer-scene";
-import { PLATFORMER_CONFIG } from "@/game/platformer/config";
+import { useCallback, useEffect, useState } from "react";
+import DialogueBox from "@/components/game/platformer/dialogue-box";
+import GameStage from "@/components/game/platformer/game-stage";
+import LevelSelect from "@/components/game/platformer/level-select";
+import { applyResult, emptyProgress, loadProgress, saveProgress, type Progress } from "@/game/platformer/systems/progression";
+import type { LevelId } from "@/game/platformer/types";
+
+export type Run = { id: number; level: LevelId; fromCheckpoint: boolean };
 
 export default function PlatformerGame() {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [run, setRun] = useState<Run | null>(null);
 
-  useEffect(() => {
-    const parent = containerRef.current;
-    if (!parent) return;
+  useEffect(() => saveProgress(progress), [progress]);
 
-    let game: PhaserType.Game | null = null;
-    let cancelled = false;
-
-    async function initializeGame() {
-      const Phaser = await import("phaser");
-
-      if (cancelled || !containerRef.current) return;
-
-      game = new Phaser.Game({
-        type: Phaser.AUTO,
-        parent,
-        width: PLATFORMER_CONFIG.width,
-        height: PLATFORMER_CONFIG.height,
-        backgroundColor: "#0f172a",
-        pixelArt: false,
-        antialias: true,
-        roundPixels: true,
-        physics: {
-          default: "arcade",
-          arcade: {
-            debug: false,
-            gravity: { x: 0, y: 0 },
-          },
-        },
-        scale: {
-          mode: Phaser.Scale.FIT,
-          autoCenter: Phaser.Scale.CENTER_BOTH,
-          width: PLATFORMER_CONFIG.width,
-          height: PLATFORMER_CONFIG.height,
-        },
-        render: {
-          powerPreference: "high-performance",
-          preserveDrawingBuffer: false,
-        },
-        scene: [PlatformerScene],
-      });
-    }
-
-    void initializeGame().catch((error: unknown) => {
-      if (!cancelled) {
-        console.error("Gagal menginisialisasi game Phaser:", error);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      game?.destroy(true);
-      game = null;
-    };
+  const start = useCallback((level: LevelId, fromCheckpoint: boolean) => {
+    setProgress((value) => ({ ...value, lastLevel: level, checkpoint: fromCheckpoint ? level : null }));
+    setRun((value) => ({ id: (value?.id ?? 0) + 1, level, fromCheckpoint }));
   }, []);
 
   return (
-    <div className="w-full">
-      <div
-        ref={containerRef}
-        className="mx-auto w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-2xl"
-        style={{
-          aspectRatio: "16 / 9",
-          maxWidth: "1200px",
-          touchAction: "none",
-        }}
+    <>
+      <LevelSelect
+        progress={progress}
+        onStart={start}
+        onReset={() => setProgress(emptyProgress())}
+        onWeapon={(weapon) => setProgress((value) => ({ ...value, weapon }))}
       />
-
-      <p className="mx-auto mt-3 max-w-5xl px-2 text-center text-sm text-slate-400">
-        Desktop: A/D atau panah untuk bergerak, W/Space untuk lompat, X untuk menembak, Shift untuk
-        dash, dan P untuk jeda. Di perangkat sentuh, gunakan tombol pada layar.
-      </p>
-    </div>
+      {run && (
+        <GameStage
+          key={run.id}
+          run={run}
+          progress={progress}
+          dialogue={DialogueBox}
+          onStart={start}
+          onExit={() => setRun(null)}
+          onProgress={(update) => setProgress(update)}
+          onResult={(result) => setProgress((value) => applyResult(value, result))}
+        />
+      )}
+    </>
   );
 }

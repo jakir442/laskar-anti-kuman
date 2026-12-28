@@ -1,56 +1,21 @@
 export const PLATFORMER_CONFIG = {
   width: 960,
   height: 540,
-
-  worldWidth: 3200,
-  groundY: 470,
-  groundHeight: 70,
-
+  groundY: 480,
+  gravity: 1500,
   player: {
-    width: 58,
-    height: 70,
     speed: 270,
     jumpVelocity: -610,
-    dashSpeed: 650,
-    dashDuration: 160,
-    dashCooldown: 850,
-    maxHealth: 3,
-    invulnerabilityMs: 1200,
+    wallSlideSpeed: 90,
+    wallJumpPush: 300,
+    wallJumpLockMs: 170,
+    dashSpeed: 640,
+    dashDuration: 200,
+    dashCooldown: 650,
+    maxHealth: 8,
+    invulnerabilityMs: 1100,
+    maxEnergy: 24,
+    energyPerSecond: 1.2,
   },
-
-  projectile: {
-    speed: 650,
-    cooldown: 320,
-    damage: 1,
-  },
-
-  enemy: {
-    health: 2,
-    speed: 75,
-    contactDamage: 1,
-  },
-
-  level: {
-    checkpointX: 1580,
-    exitX: 3030,
-  },
-
-  colors: {
-    ink: 0x172033,
-    mint: 0x10b981,
-    sky: 0x0ea5e9,
-    yellow: 0xf59e0b,
-    red: 0xef4444,
-    white: 0xffffff,
-    ground: 0x334155,
-    groundTop: 0x10b981,
-  },
+  assist: { cooldownMs: 30000, shieldMs: 3000, damage: 4 },
 } as const;
-
-export type PlatformerInput = {
-  left: boolean;
-  right: boolean;
-  jump: boolean;
-  shoot: boolean;
-  dash: boolean;
-};
