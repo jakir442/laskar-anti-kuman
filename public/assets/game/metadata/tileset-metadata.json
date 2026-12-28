@@ -1,0 +1,346 @@
+{
+ "tileWidth": 32,
+ "tileHeight": 32,
+ "columns": 8,
+ "rows": 6,
+ "margin": 0,
+ "spacing": 0,
+ "tiles": [
+  {
+   "index": 0,
+   "name": "roof_top_left",
+   "row": 0,
+   "column": 0,
+   "collision": "solid"
+  },
+  {
+   "index": 1,
+   "name": "roof_top",
+   "row": 0,
+   "column": 1,
+   "collision": "solid"
+  },
+  {
+   "index": 2,
+   "name": "roof_top_right",
+   "row": 0,
+   "column": 2,
+   "collision": "solid"
+  },
+  {
+   "index": 3,
+   "name": "roof_top_single",
+   "row": 0,
+   "column": 3,
+   "collision": "solid"
+  },
+  {
+   "index": 4,
+   "name": "roof_fill_left",
+   "row": 0,
+   "column": 4,
+   "collision": "solid"
+  },
+  {
+   "index": 5,
+   "name": "roof_fill",
+   "row": 0,
+   "column": 5,
+   "collision": "solid"
+  },
+  {
+   "index": 6,
+   "name": "roof_fill_right",
+   "row": 0,
+   "column": 6,
+   "collision": "solid"
+  },
+  {
+   "index": 7,
+   "name": "roof_fill_single",
+   "row": 0,
+   "column": 7,
+   "collision": "solid"
+  },
+  {
+   "index": 8,
+   "name": "grass_top_left",
+   "row": 1,
+   "column": 0,
+   "collision": "solid"
+  },
+  {
+   "index": 9,
+   "name": "grass_top",
+   "row": 1,
+   "column": 1,
+   "collision": "solid"
+  },
+  {
+   "index": 10,
+   "name": "grass_top_right",
+   "row": 1,
+   "column": 2,
+   "collision": "solid"
+  },
+  {
+   "index": 11,
+   "name": "soil_left",
+   "row": 1,
+   "column": 3,
+   "collision": "solid"
+  },
+  {
+   "index": 12,
+   "name": "soil_fill",
+   "row": 1,
+   "column": 4,
+   "collision": "solid"
+  },
+  {
+   "index": 13,
+   "name": "soil_right",
+   "row": 1,
+   "column": 5,
+   "collision": "solid"
+  },
+  {
+   "index": 14,
+   "name": "soil_bottom",
+   "row": 1,
+   "column": 6,
+   "collision": "solid"
+  },
+  {
+   "index": 15,
+   "name": "roof_bottom",
+   "row": 1,
+   "column": 7,
+   "collision": "solid"
+  },
+  {
+   "index": 16,
+   "name": "platform_left",
+   "row": 2,
+   "column": 0,
+   "collision": "oneway"
+  },
+  {
+   "index": 17,
+   "name": "platform_mid",
+   "row": 2,
+   "column": 1,
+   "collision": "oneway"
+  },
+  {
+   "index": 18,
+   "name": "platform_right",
+   "row": 2,
+   "column": 2,
+   "collision": "oneway"
+  },
+  {
+   "index": 19,
+   "name": "platform_single",
+   "row": 2,
+   "column": 3,
+   "collision": "oneway"
+  },
+  {
+   "index": 20,
+   "name": "wall_left",
+   "row": 2,
+   "column": 4,
+   "collision": "solid"
+  },
+  {
+   "index": 21,
+   "name": "wall_mid",
+   "row": 2,
+   "column": 5,
+   "collision": "solid"
+  },
+  {
+   "index": 22,
+   "name": "wall_right",
+   "row": 2,
+   "column": 6,
+   "collision": "solid"
+  },
+  {
+   "index": 23,
+   "name": "wall_column",
+   "row": 2,
+   "column": 7,
+   "collision": "solid"
+  },
+  {
+   "index": 24,
+   "name": "roof_bottom_left",
+   "row": 3,
+   "column": 0,
+   "collision": "solid"
+  },
+  {
+   "index": 25,
+   "name": "roof_bottom_right",
+   "row": 3,
+   "column": 1,
+   "collision": "solid"
+  },
+  {
+   "index": 26,
+   "name": "roof_inner_left",
+   "row": 3,
+   "column": 2,
+   "collision": "solid"
+  },
+  {
+   "index": 27,
+   "name": "roof_inner_right",
+   "row": 3,
+   "column": 3,
+   "collision": "solid"
+  },
+  {
+   "index": 28,
+   "name": "soil_bottom_left",
+   "row": 3,
+   "column": 4,
+   "collision": "solid"
+  },
+  {
+   "index": 29,
+   "name": "soil_bottom_right",
+   "row": 3,
+   "column": 5,
+   "collision": "solid"
+  },
+  {
+   "index": 30,
+   "name": "transition_grass_roof",
+   "row": 3,
+   "column": 6,
+   "collision": "solid"
+  },
+  {
+   "index": 31,
+   "name": "crate",
+   "row": 3,
+   "column": 7,
+   "collision": "solid"
+  },
+  {
+   "index": 32,
+   "name": "plaster",
+   "row": 4,
+   "column": 0,
+   "collision": "none"
+  },
+  {
+   "index": 33,
+   "name": "window_closed",
+   "row": 4,
+   "column": 1,
+   "collision": "none"
+  },
+  {
+   "index": 34,
+   "name": "window_open",
+   "row": 4,
+   "column": 2,
+   "collision": "none"
+  },
+  {
+   "index": 35,
+   "name": "door_top",
+   "row": 4,
+   "column": 3,
+   "collision": "none"
+  },
+  {
+   "index": 36,
+   "name": "door_bottom",
+   "row": 4,
+   "column": 4,
+   "collision": "none"
+  },
+  {
+   "index": 37,
+   "name": "pipe_horizontal",
+   "row": 4,
+   "column": 5,
+   "collision": "none"
+  },
+  {
+   "index": 38,
+   "name": "pipe_vertical",
+   "row": 4,
+   "column": 6,
+   "collision": "none"
+  },
+  {
+   "index": 39,
+   "name": "pipe_elbow",
+   "row": 4,
+   "column": 7,
+   "collision": "none"
+  },
+  {
+   "index": 40,
+   "name": "vent_grille",
+   "row": 5,
+   "column": 0,
+   "collision": "none"
+  },
+  {
+   "index": 41,
+   "name": "railing",
+   "row": 5,
+   "column": 1,
+   "collision": "none"
+  },
+  {
+   "index": 42,
+   "name": "plant_pot",
+   "row": 5,
+   "column": 2,
+   "collision": "none"
+  },
+  {
+   "index": 43,
+   "name": "bench_left",
+   "row": 5,
+   "column": 3,
+   "collision": "none"
+  },
+  {
+   "index": 44,
+   "name": "bench_right",
+   "row": 5,
+   "column": 4,
+   "collision": "none"
+  },
+  {
+   "index": 45,
+   "name": "lamp_top",
+   "row": 5,
+   "column": 5,
+   "collision": "none"
+  },
+  {
+   "index": 46,
+   "name": "lamp_post",
+   "row": 5,
+   "column": 6,
+   "collision": "none"
+  },
+  {
+   "index": 47,
+   "name": "bush",
+   "row": 5,
+   "column": 7,
+   "collision": "none"
+  }
+ ]
+}

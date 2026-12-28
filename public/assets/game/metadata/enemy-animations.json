@@ -1,0 +1,287 @@
+{
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "facing": "left",
+ "animations": [
+  {
+   "key": "germ-small-idle",
+   "path": "characters/germs/germ-small/germ-small-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-idle",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-small-move",
+   "path": "characters/germs/germ-small/germ-small-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-move",
+   "frameRate": 10,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-small-attack",
+   "path": "characters/germs/germ-small/germ-small-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-small-attack",
+   "frameRate": 10,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-small-defeat",
+   "path": "characters/germs/germ-small/germ-small-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-small-defeat",
+   "frameRate": 12,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "key": "germ-spiky-idle",
+   "path": "characters/germs/germ-spiky/germ-spiky-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-idle",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-spiky-move",
+   "path": "characters/germs/germ-spiky/germ-spiky-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-move",
+   "frameRate": 10,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-spiky-attack",
+   "path": "characters/germs/germ-spiky/germ-spiky-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-spiky-attack",
+   "frameRate": 10,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-spiky-defeat",
+   "path": "characters/germs/germ-spiky/germ-spiky-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-spiky-defeat",
+   "frameRate": 12,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "key": "germ-armored-idle",
+   "path": "characters/germs/germ-armored/germ-armored-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-idle",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-armored-move",
+   "path": "characters/germs/germ-armored/germ-armored-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-move",
+   "frameRate": 10,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-armored-attack",
+   "path": "characters/germs/germ-armored/germ-armored-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-armored-attack",
+   "frameRate": 10,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-armored-defeat",
+   "path": "characters/germs/germ-armored/germ-armored-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-armored-defeat",
+   "frameRate": 12,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "key": "germ-fast-idle",
+   "path": "characters/germs/germ-fast/germ-fast-idle.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-idle",
+   "frameRate": 6,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-fast-move",
+   "path": "characters/germs/germ-fast/germ-fast-move.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-move",
+   "frameRate": 10,
+   "repeat": -1,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-fast-attack",
+   "path": "characters/germs/germ-fast/germ-fast-attack.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 4,
+   "columns": 4,
+   "anim": "germ-fast-attack",
+   "frameRate": 10,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "key": "germ-fast-defeat",
+   "path": "characters/germs/germ-fast/germ-fast-defeat.png",
+   "frameWidth": 96,
+   "frameHeight": 96,
+   "frames": 6,
+   "columns": 6,
+   "anim": "germ-fast-defeat",
+   "frameRate": 12,
+   "repeat": 0,
+   "frameOrder": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ ]
+}
