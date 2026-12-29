@@ -2,23 +2,27 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
+import SettingsPanel from "@/components/game/platformer/settings-panel";
 import { BOSSES } from "@/game/platformer/data/bosses";
 import { KNOWLEDGE, SPEAKERS } from "@/game/platformer/data/dialogues";
 import { LEVELS } from "@/game/platformer/data/levels";
 import { WEAPONS } from "@/game/platformer/data/weapons";
 import { isUnlocked, ownedWeapons, type Progress } from "@/game/platformer/systems/progression";
+import type { Settings } from "@/game/platformer/systems/settings";
 import type { LevelId, WeaponId } from "@/game/platformer/types";
 
 type Props = {
   progress: Progress;
-  onStart: (level: LevelId, fromCheckpoint: boolean) => void;
+  settings: Settings;
+  onSettings: (settings: Settings) => void;
+  onStart: (level: LevelId, checkpoint: number) => void;
   onReset: () => void;
   onWeapon: (weapon: WeaponId) => void;
 };
 
-export default function LevelSelect({ progress, onStart, onReset, onWeapon }: Props) {
+export default function LevelSelect({ progress, settings, onSettings, onStart, onReset, onWeapon }: Props) {
   const [confirming, setConfirming] = useState(false);
-  const next = progress.checkpoint
+  const next = progress.checkpoint?.level
     ?? LEVELS.find((level) => !progress.completed.includes(level.id))?.id
     ?? progress.lastLevel
     ?? LEVELS[0].id;
@@ -28,7 +32,7 @@ export default function LevelSelect({ progress, onStart, onReset, onWeapon }: Pr
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => onStart(next, progress.checkpoint === next)} className="min-h-12 rounded-xl bg-emerald-500 px-6 font-black text-slate-950 hover:bg-emerald-400">
+        <button type="button" onClick={() => onStart(next, progress.checkpoint?.level === next ? progress.checkpoint.index : 0)} className="min-h-12 rounded-xl bg-emerald-500 px-6 font-black text-slate-950 hover:bg-emerald-400">
           {started ? "Lanjutkan permainan" : "Mulai permainan"}
         </button>
         <p className="text-sm text-slate-400">
@@ -36,7 +40,7 @@ export default function LevelSelect({ progress, onStart, onReset, onWeapon }: Pr
         </p>
       </div>
 
-      <ol className="grid gap-4 md:grid-cols-3">
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS.map((level) => {
           const open = isUnlocked(progress, level.id);
           const done = progress.completed.includes(level.id);
@@ -49,13 +53,18 @@ export default function LevelSelect({ progress, onStart, onReset, onWeapon }: Pr
               <img src={SPEAKERS[level.boss].portrait} alt={open ? `Bos ${boss.name}` : "Bos belum diketahui"} className={`mx-auto my-3 size-24 ${open ? "" : "brightness-0 opacity-50"}`} />
               <p className="text-center text-sm font-bold">{open ? `${boss.name} — ${boss.title}` : "???"}</p>
               <p className="mt-1 text-center text-xs text-slate-400">Skor terbaik: {progress.highScores[level.id] ?? 0}</p>
-              <button type="button" disabled={!open} onClick={() => onStart(level.id, false)} className="mt-3 min-h-11 rounded-xl border border-white/20 font-bold enabled:hover:bg-white/10 disabled:opacity-40">
+              <button type="button" disabled={!open} onClick={() => onStart(level.id, 0)} className="mt-3 min-h-11 rounded-xl border border-white/20 font-bold enabled:hover:bg-white/10 disabled:opacity-40">
                 {open ? "Mainkan" : "Terkunci"}
               </button>
             </li>
           );
         })}
       </ol>
+
+      <section aria-label="Pengaturan" className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <h2 className="mb-3 font-black">Suara dan kontrol</h2>
+        <SettingsPanel settings={settings} onChange={onSettings} />
+      </section>
 
       <section aria-label="Persenjataan" className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
         <h2 className="font-black">Persenjataan</h2>
@@ -67,6 +76,7 @@ export default function LevelSelect({ progress, onStart, onReset, onWeapon }: Pr
                 <span>
                   <span className="block text-sm font-bold">{WEAPONS[id].name}</span>
                   <span className="block text-xs text-slate-400">{WEAPONS[id].description}</span>
+                  <span className="block text-xs text-amber-300">Overdrive: {WEAPONS[id].ultimate}</span>
                 </span>
               </button>
             </li>

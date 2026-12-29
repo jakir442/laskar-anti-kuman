@@ -1,118 +1,256 @@
 import Phaser from "phaser";
 import { PLATFORMER_CONFIG as CFG } from "../config";
+import { WEAPONS } from "../data/weapons";
+import { audio } from "../systems/audio";
+import { formKey } from "../systems/forms";
 import type { InputManager } from "../systems/input";
+import type { WeaponId } from "../types";
 import { createActor, type Actor } from "./actor";
+
+export type Ground = { conveyor: number; ice: boolean; wind: number; gravity: number };
+
+const P = CFG.player;
 
 export class Player {
   readonly actor: Actor;
   readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly gear: Phaser.GameObjects.Graphics;
   facing: 1 | -1 = 1;
-  hp: number = CFG.player.maxHealth;
-  energy: number = CFG.player.maxEnergy;
+  hp: number = P.maxHealth;
+  energy: number = P.maxEnergy;
   invulnerable = 0;
+  shield = 0;
+  omega = 0;
+  frozen = 0;
   dashTime = 0;
-  private dashCooldown = 0;
+  dashCooldown = 0;
+  wallSliding = false;
+  flying = false;
+  weapon: WeaponId = "blaster";
   private wallLock = 0;
   private hurtTime = 0;
   private poseTime = 0;
   private airDashUsed = false;
-  wallSliding = false;
+  private coyote = 0;
+  private buffer = 0;
+  private jumpAge = 0;
+  private jumpCut = true;
+  private flight = 0;
+  private wasGrounded = true;
+  private clock = 0;
 
   constructor(private scene: Phaser.Scene, x: number) {
     this.actor = createActor(scene, x, CFG.groundY, 28, 62);
-    this.actor.body.setGravityY(CFG.gravity).setMaxVelocityY(800);
+    this.actor.body.setGravityY(CFG.gravity).setMaxVelocityY(820);
+    this.gear = scene.add.graphics().setDepth(9);
     this.sprite = scene.add.sprite(x, CFG.groundY, "hero-idle").setDepth(10);
     this.sync();
   }
 
   get x(): number { return this.actor.x; }
   get y(): number { return this.actor.y; }
+  get grounded(): boolean { return this.actor.body.blocked.down || this.actor.body.touching.down; }
 
-  update(delta: number, input: InputManager): void {
+  private play(key: string, ignore = true): void {
+    this.sprite.play(formKey(this.scene, key, this.weapon), ignore);
+  }
+
+  update(delta: number, input: InputManager, ground: Ground): void {
     const body = this.actor.body;
-    const onGround = body.blocked.down || body.touching.down;
-    this.invulnerable = Math.max(0, this.invulnerable - delta);
-    this.dashTime = Math.max(0, this.dashTime - delta);
-    this.dashCooldown = Math.max(0, this.dashCooldown - delta);
-    this.wallLock = Math.max(0, this.wallLock - delta);
-    this.hurtTime = Math.max(0, this.hurtTime - delta);
-    this.poseTime = Math.max(0, this.poseTime - delta);
-    this.energy = Math.min(CFG.player.maxEnergy, this.energy + (CFG.player.energyPerSecond * delta) / 1000);
-    if (onGround) this.airDashUsed = false;
+    const onGround = this.grounded;
+    const tick = (value: number) => Math.max(0, value - delta);
+    this.clock += delta;
+    this.invulnerable = tick(this.invulnerable);
+    this.shield = tick(this.shield);
+    this.omega = tick(this.omega);
+    this.frozen = tick(this.frozen);
+    this.dashTime = tick(this.dashTime);
+    this.dashCooldown = tick(this.dashCooldown);
+    this.wallLock = tick(this.wallLock);
+    this.hurtTime = tick(this.hurtTime);
+    this.poseTime = tick(this.poseTime);
+    this.buffer = tick(this.buffer);
+    this.coyote = onGround ? P.coyoteMs : tick(this.coyote);
+    this.jumpAge += delta;
+    body.setGravityY(CFG.gravity * ground.gravity);
+
+    if (onGround) {
+      if (!this.wasGrounded) {
+        audio.play("land");
+        this.dust();
+      }
+      this.airDashUsed = false;
+      this.flight = 0;
+      this.energy = Math.min(P.maxEnergy, this.energy + (P.energyPerSecond * delta) / 1000);
+    }
+    this.wasGrounded = onGround;
 
     const direction = (input.isDown("right") ? 1 : 0) - (input.isDown("left") ? 1 : 0);
-    const jump = input.consume("jump");
+    if (input.consume("jump")) this.buffer = P.bufferMs;
     const dash = input.consume("dash");
-
+    this.flying = false;
     if (this.hurtTime > 0) return;
 
     if (direction !== 0 && this.wallLock <= 0 && this.dashTime <= 0) this.facing = direction > 0 ? 1 : -1;
-
     this.wallSliding = !onGround && body.velocity.y > 0 &&
       ((direction < 0 && body.blocked.left) || (direction > 0 && body.blocked.right));
 
     if (dash && this.dashCooldown <= 0 && !this.airDashUsed) {
-      this.dashTime = CFG.player.dashDuration;
-      this.dashCooldown = CFG.player.dashCooldown;
+      this.dashTime = P.dashDuration;
+      this.dashCooldown = P.dashCooldown;
       this.airDashUsed = !onGround;
+      audio.play("dash");
       const fx = this.scene.add.sprite(this.x - this.facing * 30, this.y, "dash-fx").setDepth(9).setFlipX(this.facing < 0);
       fx.play("dash-fx").once("animationcomplete", () => fx.destroy());
     }
-
     if (this.dashTime > 0) {
-      body.setVelocity(this.facing * CFG.player.dashSpeed, 0);
+      body.setVelocity(this.facing * P.dashSpeed, 0);
+      if (this.clock % 60 < delta) this.afterimage();
       return;
     }
 
-    if (this.wallLock <= 0) body.setVelocityX(direction * CFG.player.speed);
-    if (this.wallSliding) body.setVelocityY(Math.min(body.velocity.y, CFG.player.wallSlideSpeed));
+    if (this.wallLock <= 0) {
+      const slow = this.frozen > 0 ? 0.45 : 1;
+      const target = direction * P.speed * slow + ground.conveyor + ground.wind;
+      // Di es, kecepatan berubah perlahan.
+      const grip = ground.ice && onGround ? 0.05 : 1;
+      body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, grip));
+    }
+    if (this.wallSliding) body.setVelocityY(Math.min(body.velocity.y, P.wallSlideSpeed));
 
-    if (jump) {
-      if (onGround) {
-        body.setVelocityY(CFG.player.jumpVelocity);
+    if (this.buffer > 0) {
+      if (this.coyote > 0) {
+        this.jump(P.jumpVelocity);
       } else if (body.blocked.left || body.blocked.right) {
         this.facing = body.blocked.left ? 1 : -1;
-        this.wallLock = CFG.player.wallJumpLockMs;
-        body.setVelocity(this.facing * CFG.player.wallJumpPush, CFG.player.jumpVelocity);
+        this.wallLock = P.wallJumpLockMs;
+        body.setVelocityX(this.facing * P.wallJumpPush);
+        this.jump(P.jumpVelocity);
       }
     }
-    // Lompatan pendek bila tombol dilepas lebih cepat.
-    if (body.velocity.y < -250 && !input.isDown("jump") && this.wallLock <= 0) body.setVelocityY(body.velocity.y * 0.85);
+
+    const held = input.isDown("jump");
+    // Lompatan tinggi bila ditahan, pendek bila dilepas lebih awal.
+    if (!this.jumpCut && !held && this.jumpAge >= P.minJumpMs) {
+      if (body.velocity.y < 0) body.setVelocityY(body.velocity.y * P.jumpCut);
+      this.jumpCut = true;
+    }
+    this.hover(delta, held && !onGround && this.jumpAge > 220);
+  }
+
+  private jump(velocity: number): void {
+    this.actor.body.setVelocityY(velocity);
+    this.buffer = 0;
+    this.coyote = 0;
+    this.jumpAge = 0;
+    this.jumpCut = false;
+    this.wasGrounded = false;
+    audio.play("jump");
+    this.dust();
+  }
+
+  private hover(delta: number, wants: boolean): void {
+    const body = this.actor.body;
+    const wings = this.weapon === "nebula" || this.omega > 0;
+    const glide = this.weapon === "aero";
+    if (!wants || (!wings && !glide) || body.velocity.y < -240) return;
+    const rate = this.omega > 0 ? 0 : wings ? 10 : 7;
+    if (this.flight >= 2400 || this.energy < (rate * delta) / 1000) return;
+    this.flight += delta;
+    this.energy -= (rate * delta) / 1000;
+    this.flying = true;
+    if (wings) body.setVelocityY(Phaser.Math.Linear(body.velocity.y, P.flyRise, 0.14));
+    else body.setVelocityY(Math.min(body.velocity.y, P.hoverFall));
+  }
+
+  boost(): void {
+    if (!this.grounded) this.actor.body.setVelocityY(Math.min(this.actor.body.velocity.y, -260));
+  }
+
+  private dust(): void {
+    for (const side of [-1, 1]) {
+      const puff = this.scene.add.circle(this.x + side * 10, this.actor.body.bottom - 3, 5, 0xe2e8f0, 0.8).setDepth(9);
+      this.scene.tweens.add({ targets: puff, x: puff.x + side * 18, alpha: 0, scale: 0.3, duration: 260, onComplete: () => puff.destroy() });
+    }
+  }
+
+  private afterimage(): void {
+    const ghost = this.scene.add.sprite(this.sprite.x, this.sprite.y, this.sprite.texture.key, this.sprite.frame.name)
+      .setOrigin(this.sprite.originX, this.sprite.originY).setFlipX(this.sprite.flipX).setAlpha(0.45).setTint(WEAPONS[this.weapon].color).setDepth(8);
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
   }
 
   pose(key: "hero-shoot" | "guardian-slash", ms: number): void {
     this.poseTime = ms;
-    this.sprite.play(key);
+    this.play(key, false);
+  }
+
+  hold(key: string, ms: number): void {
+    this.poseTime = ms;
+    this.play(key, false);
   }
 
   damage(amount: number, fromX: number): boolean {
     if (this.invulnerable > 0 || this.dashTime > 0 || this.hp <= 0) return false;
-    this.hp = Math.max(0, this.hp - amount);
-    this.invulnerable = CFG.player.invulnerabilityMs;
-    this.hurtTime = 220;
+    // Mode pertahanan mengurangi separuh, dibulatkan ke atas.
+    const real = this.shield > 0 || this.omega > 0 ? Math.ceil(amount / 2) : amount;
+    this.hp = Math.max(0, this.hp - real);
+    this.invulnerable = P.invulnerabilityMs;
+    this.hurtTime = 200;
     this.actor.body.setVelocity(this.x < fromX ? -220 : 220, -260);
+    this.jumpCut = true;
+    audio.play("hurt");
+    const flash = this.scene.add.sprite(this.x, this.y, "damage-fx").setDepth(12);
+    flash.play("damage-fx").once("animationcomplete", () => flash.destroy());
     return true;
   }
 
   /** Dipanggil setelah langkah fisika agar sprite tidak tertinggal. */
   sync(): void {
-    const slash = this.sprite.texture.key === "guardian-slash";
+    const slash = this.sprite.texture.key.startsWith("guardian-slash");
     this.sprite.setOrigin(0.5, slash ? 107 / 112 : 91 / 96);
     this.sprite.setPosition(this.actor.x, this.actor.body.bottom);
     this.sprite.setFlipX((this.wallSliding ? -this.facing : this.facing) < 0);
+    this.drawGear();
+  }
+
+  /** Perlengkapan bentuk armor: sayap, perisai, dan inti berwarna senjata. */
+  private drawGear(): void {
+    const g = this.gear;
+    const x = this.actor.x;
+    const y = this.actor.y;
+    const color = this.omega > 0 ? 0xef4444 : WEAPONS[this.weapon].color;
+    g.clear();
+    if (this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0) {
+      const flap = Math.sin(this.clock / (this.flying ? 60 : 220)) * (this.flying ? 12 : 4);
+      const back = -this.facing;
+      g.fillStyle(color, this.flying ? 0.95 : 0.75).lineStyle(2, 0x0f172a, 1);
+      for (const [dy, len] of [[-18, 40], [-6, 30]]) {
+        g.fillTriangle(x + back * 6, y + dy, x + back * len, y + dy - 14 - flap, x + back * (len - 8), y + dy + 6);
+        g.strokeTriangle(x + back * 6, y + dy, x + back * len, y + dy - 14 - flap, x + back * (len - 8), y + dy + 6);
+      }
+    }
+    if (this.weapon !== "blaster") {
+      for (let i = 0; i < 3; i += 1) {
+        const angle = this.clock / 350 + (i * Math.PI * 2) / 3;
+        g.fillStyle(color, 0.9).fillCircle(x + Math.cos(angle) * 30, y - 6 + Math.sin(angle) * 10, this.weapon === "titan" ? 5 : 3);
+      }
+    }
+    if (this.shield > 0) {
+      g.lineStyle(3, 0x84cc16, this.shield < 900 && this.clock % 200 < 100 ? 0.3 : 0.9).strokeCircle(x, y - 4, 44);
+      g.fillStyle(0x84cc16, 0.14).fillCircle(x, y - 4, 44);
+    }
   }
 
   animate(): void {
     const body = this.actor.body;
     this.sprite.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable / 90) % 2 ? 0.45 : 1);
-    if (this.hurtTime > 0) { this.sprite.play("hero-hurt", true); return; }
+    this.sprite.setTint(this.frozen > 0 ? 0x93c5fd : 0xffffff);
+    if (this.hurtTime > 0) { this.play("hero-hurt"); return; }
     if (this.poseTime > 0) return;
-    if (this.dashTime > 0) { this.sprite.play("hero-dash", true); return; }
-    if (this.wallSliding) { this.sprite.anims.stop(); this.sprite.setTexture("guardian-wall"); return; }
-    if (!body.blocked.down && !body.touching.down) {
-      this.sprite.play(body.velocity.y < 0 ? "hero-jump" : "hero-fall", true);
-    } else {
-      this.sprite.play(Math.abs(body.velocity.x) > 5 ? "hero-run" : "hero-idle", true);
-    }
+    if (this.dashTime > 0) { this.play("hero-dash"); return; }
+    if (this.wallSliding) { this.sprite.anims.stop(); this.sprite.setTexture(formKey(this.scene, "guardian-wall", this.weapon)); return; }
+    if (!this.grounded) this.play(body.velocity.y < 0 ? "hero-jump" : "hero-fall");
+    else this.play(Math.abs(body.velocity.x) > 40 ? "hero-run" : "hero-idle");
   }
 }

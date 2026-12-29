@@ -1,15 +1,28 @@
-export type LevelId = "ventilation" | "district" | "medical";
-export type WeaponId = "blaster" | "sword" | "aero" | "pulse" | "hope";
-export type BossId = "aerovex" | "crowdex" | "stigmax";
-export type EnemyKind = "small" | "spiky" | "armored" | "fast";
+export type LevelId =
+  | "ventilation" | "district" | "medical" | "foundry" | "cryo"
+  | "power" | "mine" | "waste" | "orbital" | "core";
+export type WeaponId =
+  | "blaster" | "sword" | "aero" | "pulse" | "shield" | "inferno"
+  | "cryo" | "thunder" | "titan" | "toxic" | "nebula" | "omega";
+export type BossId =
+  | "aerovex" | "crowdex" | "stigmax" | "pyroclast" | "cryovant"
+  | "voltarix" | "tremorax" | "toximor" | "nebulord" | "omega";
+export type EnemyKind = "small" | "spiky" | "armored" | "fast" | "turret" | "drone" | "elite";
 export type SpeakerId = "jakir" | "guardian" | BossId;
 
 export type DialogueLine = { speaker: SpeakerId; text: string };
 export type DialogueStyle = "normal" | "boss";
 
 export type BossAttack =
-  | "gust" | "volley" | "dive" | "rain" | "slam" | "ring"
-  | "zones" | "charge" | "illusion" | "orbs" | "pillars" | "sweep";
+  | "gust" | "volley" | "dive" | "rain" | "vacuum"
+  | "drones" | "cross" | "ring" | "charge" | "slam"
+  | "orbs" | "illusion" | "zones" | "pillars"
+  | "lava" | "fireballs" | "breath"
+  | "icicles" | "shards" | "frost"
+  | "strikes" | "grid" | "beam"
+  | "burrow" | "rocks" | "quake"
+  | "globs" | "fog"
+  | "gravity" | "meteors" | "nova";
 
 export type BossPhase = { below: number; attacks: BossAttack[]; rest: number };
 
@@ -19,17 +32,30 @@ export type BossDefinition = {
   title: string;
   hp: number;
   hover: boolean;
-  weakness: { weapon: WeaponId; multiplier: number };
+  color: number;
+  weakness: WeaponId;
   reward: WeaponId;
   phases: BossPhase[];
 };
 
-export type PlatformKind = "ground" | "ledge" | "wall";
-export type PlatformData = { x: number; y: number; w: number; h?: number; kind: PlatformKind };
+export type ThemeId =
+  | "home" | "district" | "clinic" | "foundry" | "cryo"
+  | "power" | "mine" | "waste" | "orbital" | "core";
+
+export type Surface = "normal" | "ice" | "conveyor-left" | "conveyor-right" | "crumble" | "blink";
+export type PlatformData = { x: number; y: number; w: number; h?: number; kind: "ground" | "ledge" | "wall"; surface?: Surface; offset?: number };
 export type MoverData = { x: number; y: number; w: number; range: number; speed: number };
 export type EnemyData = { x: number; y: number; kind: EnemyKind; range: number };
-export type PickupKind = "health" | "energy" | "shield" | "knowledge";
+export type PickupKind = "health" | "energy" | "shield" | "knowledge" | "ultimate";
 export type PickupData = { x: number; y: number; kind: PickupKind; info?: string };
+export type JetStyle = "fire" | "electric" | "laser" | "spike" | "gas";
+/** Bahaya berkala: peringatan dulu, lalu aktif. */
+export type JetData = { x: number; y: number; w: number; h: number; style: JetStyle; period: number; on: number; offset: number };
+export type FallerData = { x: number; y: number; style: "ice" | "rock" };
+export type RegionData = { x: number; w: number; wind?: number; gravity?: number };
+/** Penghalang opsional yang hanya bisa dibuka senjata tertentu. */
+export type BlockData = { x: number; y: number; w: number; h: number; needs: WeaponId[] };
+export type NodeData = { x: number; y: number };
 export type TriggerData = { x: number; dialogue: string; jakir: boolean };
 
 export type LevelDefinition = {
@@ -38,16 +64,20 @@ export type LevelDefinition = {
   name: string;
   subtitle: string;
   boss: BossId;
-  theme: "home" | "district" | "clinic";
+  theme: ThemeId;
   arenaX: number;
-  checkpointX: number;
+  top: number;
+  checkpoints: number[];
   platforms: PlatformData[];
   movers: MoverData[];
   enemies: EnemyData[];
-  hazards: { x: number; w: number }[];
   pickups: PickupData[];
+  jets: JetData[];
+  fallers: FallerData[];
+  regions: RegionData[];
+  blocks: BlockData[];
+  nodes: NodeData[];
   triggers: TriggerData[];
-  props: { x: number; y: number; key: string; scale?: number }[];
 };
 
 export type HudState = {
@@ -55,11 +85,16 @@ export type HudState = {
   maxHp: number;
   energy: number;
   maxEnergy: number;
+  ultimate: number;
   weapon: WeaponId;
   owned: WeaponId[];
   score: number;
   knowledge: number;
-  assist: number; // 0..1, 1 = siap
+  assist: number;
+  dash: number;
+  progress: number;
+  checkpoints: number;
+  totalCheckpoints: number;
   boss: { name: string; hp: number; max: number; phase: number } | null;
 };
 
@@ -69,14 +104,14 @@ export type LevelResult = {
   score: number;
   knowledge: number;
   germs: number;
-  checkpoint: boolean;
+  checkpoint: number;
 };
 
 export type SceneHost = {
   hud(state: HudState): void;
   dialogue(lines: DialogueLine[], style: DialogueStyle, done: () => void): void;
   toast(message: string): void;
-  checkpoint(level: LevelId): void;
+  checkpoint(level: LevelId, index: number): void;
   knowledge(id: string): void;
   weapon(id: WeaponId): void;
   pauseRequest(): void;

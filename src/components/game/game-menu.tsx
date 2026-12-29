@@ -782,7 +782,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                   <article className="group flex h-full flex-col rounded-3xl border-2 border-ink-900 bg-background p-6 shadow-[0_5px_0_0_var(--color-ink-900)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_0_0_var(--color-ink-900)]">
                     <Image
                       src="/logo/games/guardians.svg"
-                      alt="Logo Guardians of Health: guardian dengan blaster dan pedang energi di depan gerbang"
+                      alt="Logo Guardians of Health: Guardian dan JAKIR di depan gerbang benteng"
                       width={320}
                       height={200}
                       className="h-auto w-full transition-transform duration-200 group-hover:scale-[1.03]"
@@ -793,7 +793,7 @@ export default function GameMenu({ onStartGame }: GameMenuProps) {
                     </p>
                     <h3 className="mt-1 text-xl font-black">Guardians of Health</h3>
                     <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
-                      Action platformer 3 level: tebas, tembak, kalahkan bos bersama JAKIR, dan
+                      Action platformer 10 level: tebas, tembak, kalahkan bos bersama JAKIR, dan
                       kumpulkan senjata baru sambil belajar mencegah TBC.
                     </p>
 

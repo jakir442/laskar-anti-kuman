@@ -24,7 +24,7 @@ def jakir(**kw):
     crest=P(f'M46 {15+dy} L58 {1+dy} L60 {17+dy} Z',GOLD)+P(f'M36 {26+dy} C18 {24+dy} 16 {44+dy} 8 {58+dy} C24 {52+dy} 28 {42+dy} 40 {38+dy} Z','#E5E7EB')
     visor=P(f'M44 {28+dy} L66 {28+dy} L63 {35+dy} L47 {35+dy} Z',GOLD,NAVY,1.8)+P(f'M48 {30+dy} h11',st=WHITE,w=1.4)
     s=hero(**kw)
-    for a,b in [('#10B981',RED1),('#047857',RED2),('#0EA5E9','#374151'),('#6EE7B7','#F87171'),('#BAE6FD','#FECACA'),('#0369A1','#B91C1C'),('#F59E0B',GOLD)]: s=s.replace(a,b)
+    for a,b in [('#10B981',RED1),('#047857',RED2),('#0EA5E9','#374151'),('#6EE7B7','#F87171'),('#BAE6FD','#5EEAD4'),('#0369A1','#B91C1C'),('#F59E0B',GOLD)]: s=s.replace(a,b)
     head=crest+visor
     if lean: head=G(head,f'rotate({lean} 48 66)')
     return s+G(head,'translate(48 91) scale(.92) translate(-48 -91)')

@@ -1,7 +1,7 @@
 import { WEAPONS, WEAPON_ORDER } from "../data/weapons";
 import type { WeaponId } from "../types";
 
-/** Inventaris senjata jarak jauh. Pedang punya tombol sendiri dan selalu tersedia. */
+/** Inventaris senjata. Pedang punya tombol sendiri dan selalu tersedia. */
 export class WeaponInventory {
   private cooldowns: Partial<Record<WeaponId, number>> = {};
   readonly owned: WeaponId[];
