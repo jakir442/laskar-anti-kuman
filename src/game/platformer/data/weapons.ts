@@ -6,19 +6,33 @@ export type WeaponDefinition = {
   short: string;
   description: string;
   icon: string;
+  color: number;
   cost: number;
   cooldown: number;
   damage: number;
+  ultimate: string;
 };
 
-const ICON = "/assets/game/platformer/";
+type Row = [WeaponId, string, string, string, number, number, number, number, string];
 
-export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
-  blaster: { id: "blaster", name: "Health Blaster", short: "Blaster", description: "Peluru energi standar. Tanpa biaya energi.", icon: `${ICON}icon-blaster.png`, cost: 0, cooldown: 260, damage: 1 },
-  sword: { id: "sword", name: "Energy Sword", short: "Pedang", description: "Tebasan jarak dekat yang kuat. Menghancurkan proyektil.", icon: `${ICON}icon-sword.png`, cost: 0, cooldown: 360, damage: 3 },
-  aero: { id: "aero", name: "Aero Burst", short: "Aero", description: "Semburan udara jauh yang menembus musuh.", icon: `${ICON}icon-aero.png`, cost: 3, cooldown: 420, damage: 2 },
-  pulse: { id: "pulse", name: "Pulse Wave", short: "Pulse", description: "Gelombang tinggi yang membesar, menembus platform, dan menghapus proyektil.", icon: `${ICON}icon-pulse.png`, cost: 5, cooldown: 650, damage: 3 },
-  hope: { id: "hope", name: "Hope Beam", short: "Hope", description: "Sinar kontinu yang panjang. Kuat, tetapi boros energi.", icon: `${ICON}icon-hope.png`, cost: 8, cooldown: 900, damage: 1 },
-};
+const ROWS: Row[] = [
+  ["blaster", "Health Blaster", "Blaster", "Peluru energi standar tanpa biaya. Tahan untuk menembak terus.", 0x0ea5e9, 0, 240, 1, "Sinar Overdrive"],
+  ["sword", "Energy Sword", "Pedang", "Tebasan dekat yang kuat dan menghancurkan proyektil.", 0x10b981, 0, 340, 3, "Sinar Overdrive"],
+  ["aero", "Aero Burst", "Aero", "Angin penembus. Di udara memberi dorongan; tahan lompat untuk melayang.", 0x22d3ee, 3, 400, 2, "Tornado Aero"],
+  ["pulse", "Pulse Wave", "Pulse", "Gelombang membesar yang menembus dinding dan memecah blok retak.", 0xf59e0b, 5, 620, 3, "Cincin Pulsa"],
+  ["shield", "Bio Shield", "Shield", "Perisai 4 detik: menahan peluru dan mengurangi damage.", 0x84cc16, 8, 4600, 1, "Kubah Pelindung"],
+  ["inferno", "Inferno Drive", "Inferno", "Bola panas melengkung yang meledak luas dan membakar blok.", 0xf97316, 5, 620, 3, "Letusan Inferno"],
+  ["cryo", "Cryo Edge", "Cryo", "Tebasan es yang membekukan musuh. Membentuk pijakan di kristal.", 0x93c5fd, 4, 480, 2, "Badai Kristal"],
+  ["thunder", "Thunder Arc", "Thunder", "Petir berantai ke 4 sasaran. Menyalakan sakelar.", 0xfde047, 5, 560, 2, "Sambaran Langit"],
+  ["titan", "Titan Breaker", "Titan", "Hantaman berat dan gelombang tanah. Menghancurkan penghalang.", 0xb45309, 7, 900, 7, "Gempa Titan"],
+  ["toxic", "Toxic Reaper", "Reaper", "Awan energi yang melemahkan dan memperlambat musuh.", 0xa855f7, 6, 800, 1, "Pusaran Reaper"],
+  ["nebula", "Nebula Wings", "Nebula", "Tiga bintang pencari sasaran. Tahan lompat di udara untuk terbang.", 0x818cf8, 4, 420, 2, "Hujan Meteor"],
+  ["omega", "Omega Core", "Omega", "Mode 8 detik: tembakan tiga arah, terbang, dan pertahanan.", 0xef4444, 14, 9000, 2, "Nova Omega"],
+];
 
-export const WEAPON_ORDER: WeaponId[] = ["blaster", "sword", "aero", "pulse", "hope"];
+export const WEAPONS = Object.fromEntries(
+  ROWS.map(([id, name, short, description, color, cost, cooldown, damage, ultimate]): [WeaponId, WeaponDefinition] =>
+    [id, { id, name, short, description, color, cost, cooldown, damage, ultimate, icon: `/assets/game/platformer/icon-${id}.png` }]),
+) as Record<WeaponId, WeaponDefinition>;
+
+export const WEAPON_ORDER: WeaponId[] = ROWS.map((row) => row[0]);

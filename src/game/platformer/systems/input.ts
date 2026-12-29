@@ -1,17 +1,17 @@
-export type Action = "left" | "right" | "jump" | "shoot" | "sword" | "dash" | "next" | "prev" | "assist" | "pause";
+export type Action = "left" | "right" | "jump" | "shoot" | "sword" | "dash" | "ultimate" | "next" | "prev" | "assist" | "pause";
 
 const KEY_MAP: Record<string, Action> = {
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   KeyW: "jump", ArrowUp: "jump", Space: "jump",
   KeyX: "shoot", KeyJ: "shoot", KeyC: "sword", KeyK: "sword",
-  ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash",
+  ShiftLeft: "dash", ShiftRight: "dash", KeyL: "dash", KeyR: "ultimate", KeyI: "ultimate",
   KeyE: "next", KeyV: "next", KeyQ: "prev", KeyF: "assist", KeyP: "pause", Escape: "pause",
 };
 
-/** Keyboard dan tombol sentuh digabung; setiap sumber (tombol/jari) dilacak terpisah. */
+/** Keyboard dan sentuh berbagi aksi; tiap sumber (tombol/jari) dilacak terpisah. */
 export class InputManager {
   private held = new Map<string, Action>();
-  private queued = new Set<Action>();
+  private pressed = new Set<Action>();
   private enabled = false;
 
   setEnabled(value: boolean): void {
@@ -41,8 +41,9 @@ export class InputManager {
 
   press(source: string, action: Action): void {
     if (!this.enabled) return;
+    // Aksi yang sudah ditahan sumber lain tidak dipicu dua kali.
+    if (!this.isDown(action)) this.pressed.add(action);
     this.held.set(source, action);
-    this.queued.add(action);
   }
 
   release(source: string): void {
@@ -54,13 +55,13 @@ export class InputManager {
     return false;
   }
 
-  /** True satu kali per penekanan, jadi menahan tombol tidak mengulang serangan. */
+  /** True sekali per penekanan. */
   consume(action: Action): boolean {
-    return this.queued.delete(action);
+    return this.pressed.delete(action);
   }
 
   clear(): void {
     this.held.clear();
-    this.queued.clear();
+    this.pressed.clear();
   }
 }

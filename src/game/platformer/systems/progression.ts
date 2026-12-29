@@ -3,20 +3,22 @@ import { KNOWLEDGE } from "../data/dialogues";
 import { LEVELS } from "../data/levels";
 import type { LevelId, LevelResult, WeaponId } from "../types";
 
-const STORAGE_KEY = "laskar-anti-kuman:platformer:v1";
+const STORAGE_KEY = "laskar-anti-kuman:platformer:v2";
+const OLD_KEY = "laskar-anti-kuman:platformer:v1";
 
 export type Progress = {
+  version: 2;
   completed: LevelId[];
   highScores: Partial<Record<LevelId, number>>;
   knowledge: string[];
-  checkpoint: LevelId | null;
+  checkpoint: { level: LevelId; index: number } | null;
   lastLevel: LevelId | null;
   weapon: WeaponId;
   germs: number;
 };
 
 export const emptyProgress = (): Progress => ({
-  completed: [], highScores: {}, knowledge: [], checkpoint: null, lastLevel: null, weapon: "blaster", germs: 0,
+  version: 2, completed: [], highScores: {}, knowledge: [], checkpoint: null, lastLevel: null, weapon: "blaster", germs: 0,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -51,10 +53,13 @@ export function sanitizeProgress(raw: unknown): Progress {
     const items: unknown[] = raw.knowledge;
     progress.knowledge = Object.keys(KNOWLEDGE).filter((key) => items.includes(key));
   }
-  const unlockedId = (value: unknown): LevelId | null =>
-    LEVELS.find((level) => level.id === value && isUnlocked(progress, level.id))?.id ?? null;
-  progress.checkpoint = unlockedId(raw.checkpoint);
-  progress.lastLevel = unlockedId(raw.lastLevel);
+  const unlocked = (value: unknown) => LEVELS.find((level) => level.id === value && isUnlocked(progress, level.id));
+  const saved = isRecord(raw.checkpoint) ? raw.checkpoint : null;
+  const level = unlocked(saved?.level);
+  if (saved && level && count(saved.index) >= 1 && count(saved.index) <= level.checkpoints.length) {
+    progress.checkpoint = { level: level.id, index: count(saved.index) };
+  }
+  progress.lastLevel = unlocked(raw.lastLevel)?.id ?? null;
   progress.weapon = ownedWeapons(progress).find((id) => id === raw.weapon && id !== "sword") ?? "blaster";
   progress.germs = count(raw.germs);
   return progress;
@@ -63,7 +68,8 @@ export function sanitizeProgress(raw: unknown): Progress {
 export function loadProgress(): Progress {
   if (typeof window === "undefined") return emptyProgress();
   try {
-    const text = window.localStorage.getItem(STORAGE_KEY);
+    // Progres versi 1 (tiga level) tetap dibawa.
+    const text = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(OLD_KEY);
     return sanitizeProgress(text ? JSON.parse(text) : null);
   } catch {
     return emptyProgress();
@@ -75,7 +81,7 @@ export function saveProgress(progress: Progress): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
   } catch {
-    // Penyimpanan penuh atau diblokir: permainan tetap jalan tanpa menyimpan.
+    // Penyimpanan diblokir: permainan tetap jalan.
   }
 }
 
@@ -87,7 +93,7 @@ export function applyResult(progress: Progress, result: LevelResult): Progress {
     ...progress,
     completed,
     germs: progress.germs + result.germs,
-    checkpoint: !result.won && result.checkpoint ? result.level : null,
+    checkpoint: !result.won && result.checkpoint > 0 ? { level: result.level, index: result.checkpoint } : null,
     highScores: { ...progress.highScores, [result.level]: Math.max(progress.highScores[result.level] ?? 0, result.score) },
   };
 }

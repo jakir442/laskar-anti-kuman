@@ -6,13 +6,19 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import type { Run } from "@/components/game/platformer-game";
 import type { DialogueBoxProps } from "@/components/game/platformer/dialogue-box";
 import Hud from "@/components/game/platformer/hud";
+import ControlIcon from "@/components/game/platformer/icons";
+import SettingsPanel from "@/components/game/platformer/settings-panel";
+import { useFullscreen, useMedia } from "@/components/game/platformer/use-media";
 import TouchControls from "@/components/game/platformer/touch-controls";
 import { PLATFORMER_CONFIG as CFG } from "@/game/platformer/config";
 import { BOSSES } from "@/game/platformer/data/bosses";
 import { LEVEL_END_NOTE } from "@/game/platformer/data/dialogues";
 import { getLevel, LEVELS } from "@/game/platformer/data/levels";
 import { WEAPONS } from "@/game/platformer/data/weapons";
+import { audio } from "@/game/platformer/systems/audio";
+import { enterImmersive } from "@/game/platformer/systems/display";
 import { InputManager } from "@/game/platformer/systems/input";
+import type { Settings } from "@/game/platformer/systems/settings";
 import { ownedWeapons, type Progress } from "@/game/platformer/systems/progression";
 import { WeaponInventory } from "@/game/platformer/systems/weapon-system";
 import type { HudState, LevelId, LevelResult, SceneHost } from "@/game/platformer/types";
@@ -21,7 +27,9 @@ type Props = {
   run: Run;
   progress: Progress;
   dialogue: ComponentType<DialogueBoxProps>;
-  onStart: (level: LevelId, fromCheckpoint: boolean) => void;
+  settings: Settings;
+  onSettings: (settings: Settings) => void;
+  onStart: (level: LevelId, checkpoint: number) => void;
   onExit: () => void;
   onProgress: (update: (value: Progress) => Progress) => void;
   onResult: (result: LevelResult) => void;
@@ -31,7 +39,7 @@ type Talk = Omit<DialogueBoxProps, "onDone"> & { done: () => void; id: number };
 
 const BUTTON = "min-h-11 rounded-xl px-5 font-extrabold transition-colors";
 
-export default function GameStage({ run, progress, dialogue: Dialogue, onStart, onExit, onProgress, onResult }: Props) {
+export default function GameStage({ run, progress, dialogue: Dialogue, settings, onSettings, onStart, onExit, onProgress, onResult }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<PhaserType.Game | null>(null);
   const [input] = useState(() => new InputManager());
@@ -42,6 +50,13 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<LevelResult | null>(null);
   const [failed, setFailed] = useState(false);
+  const [keepPortrait, setKeepPortrait] = useState(false);
+  const portrait = useMedia("(orientation: portrait) and (pointer: coarse)");
+  const touch = useMedia("(pointer: coarse)");
+  const fullscreen = useFullscreen();
+  const rotate = portrait && !keepPortrait;
+  const heldRef = useRef(false);
+  const calmRef = useRef(settings.calm);
   const callbacks = useRef({ onProgress, onResult });
 
   useEffect(() => {
@@ -51,8 +66,40 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
   useEffect(() => input.attach(), [input]);
 
   useEffect(() => {
-    input.setEnabled(!talk && !paused && !result);
-  }, [input, talk, paused, result]);
+    input.setEnabled(!talk && !paused && !result && !rotate);
+  }, [input, talk, paused, result, rotate]);
+
+  // Jeda dan panduan rotasi menahan scene; dialog menahannya sendiri dari dalam scene.
+  const ready = hud !== null;
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game || !ready) return;
+    if (paused || rotate) {
+      if (game.scene.isActive("level")) {
+        game.scene.pause("level");
+        heldRef.current = true;
+      }
+    } else if (heldRef.current && !talk) {
+      heldRef.current = false;
+      input.clear();
+      game.scene.resume("level");
+    }
+  }, [paused, rotate, ready, talk, input]);
+
+  useEffect(() => {
+    const parent = containerRef.current;
+    if (!parent) return;
+    const observer = new ResizeObserver(() => gameRef.current?.scale.refresh());
+    observer.observe(parent);
+    const release = () => input.clear();
+    window.addEventListener("orientationchange", release);
+    document.addEventListener("fullscreenchange", release);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("orientationchange", release);
+      document.removeEventListener("fullscreenchange", release);
+    };
+  }, [input]);
 
   useEffect(() => {
     if (!toast) return;
@@ -74,11 +121,8 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
         talks += 1;
         setTalk({ lines, variant, done, id: talks });
       },
-      pauseRequest: () => {
-        gameRef.current?.scene.pause("level");
-        setPaused(true);
-      },
-      checkpoint: (level) => callbacks.current.onProgress((value) => ({ ...value, checkpoint: level })),
+      pauseRequest: () => setPaused(true),
+      checkpoint: (level, index) => callbacks.current.onProgress((value) => ({ ...value, checkpoint: { level, index } })),
       knowledge: (id) => callbacks.current.onProgress((value) =>
         value.knowledge.includes(id) ? value : { ...value, knowledge: [...value.knowledge, id] }),
       weapon: (weapon) => callbacks.current.onProgress((value) => ({ ...value, weapon })),
@@ -107,7 +151,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       });
       game.scene.add("level", LevelScene, true, {
-        level: getLevel(run.level), fromCheckpoint: run.fromCheckpoint, input, weapons, host,
+        level: getLevel(run.level), checkpoint: run.checkpoint, input, weapons, host, calm: calmRef.current,
       });
       gameRef.current = game;
     }
@@ -130,13 +174,12 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
 
   const pause = useCallback(() => {
     if (talk || result) return;
-    gameRef.current?.scene.pause("level");
     setPaused(true);
   }, [talk, result]);
 
   const resume = useCallback(() => {
     input.clear();
-    gameRef.current?.scene.resume("level");
+    audio.play("select");
     setPaused(false);
   }, [input]);
 
@@ -148,6 +191,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
       window.setTimeout(resume, 0);
     };
     const onHidden = () => {
+      audio.suspend(document.hidden);
       if (document.hidden) pause();
     };
     window.addEventListener("keydown", onKey);
@@ -172,7 +216,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-white">
       <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
         <div className="relative aspect-video w-[min(100cqw,177.77cqh)] [container-type:inline-size]">
-          <div ref={containerRef} className="absolute inset-0 touch-none" aria-label={`Arena ${level.name}`} />
+          <div ref={containerRef} className="absolute inset-0 touch-none select-none" aria-label={`Arena ${level.name}`} />
           {hud && <Hud state={hud} onPause={pause} />}
           {toast && (
             <p role="status" className="pointer-events-none absolute inset-x-0 top-[28%] z-10 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-950/85 px-4 py-2 text-center text-xs font-bold sm:text-sm">
@@ -183,7 +227,28 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
         </div>
       </div>
 
-      <TouchControls input={input} />
+      <TouchControls input={input} state={hud} scale={settings.buttonSize} />
+
+      {touch && !fullscreen && !paused && !result && (
+        <button type="button" onClick={() => void enterImmersive()} aria-label="Masuk layar penuh" className="absolute left-1/2 top-[max(3.6rem,env(safe-area-inset-top))] z-20 flex size-9 -translate-x-1/2 items-center justify-center rounded-lg bg-slate-950/75">
+          <ControlIcon name="expand" />
+        </button>
+      )}
+
+      {rotate && (
+        <div role="dialog" aria-modal="true" aria-label="Putar perangkat" className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-slate-950/95 p-6 text-center">
+          <svg viewBox="0 0 96 96" aria-hidden="true" className="size-28 motion-safe:animate-pulse" fill="none" stroke="#10b981" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="14" y="20" width="30" height="52" rx="6" />
+            <rect x="34" y="54" width="52" height="30" rx="6" stroke="#0ea5e9" />
+            <path d="M56 14c14 2 24 12 26 26m0 0 6-8m-6 8-9-5" stroke="#f59e0b" />
+          </svg>
+          <p className="text-xl font-black">Putar perangkat Anda ke posisi horizontal untuk bermain.</p>
+          <p className="text-sm text-slate-400">Jika tidak berputar, matikan kunci rotasi di pengaturan HP.</p>
+          <button type="button" onClick={() => void enterImmersive()} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Coba layar penuh</button>
+          <button type="button" onClick={() => setKeepPortrait(true)} className={`${BUTTON} border border-white/20`}>Tetap main vertikal</button>
+          <button type="button" onClick={onExit} className={`${BUTTON} border border-white/20`}>Kembali ke menu</button>
+        </div>
+      )}
 
       {talk && <Dialogue key={talk.id} lines={talk.lines} variant={talk.variant} onDone={closeTalk} />}
 
@@ -191,8 +256,11 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
         <div role="dialog" aria-modal="true" aria-label="Permainan dijeda" className="absolute inset-0 z-40 overflow-y-auto bg-slate-950/90 p-4">
           <div className="mx-auto max-w-lg">
             <h2 className="text-center text-2xl font-black">Permainan dijeda</h2>
-            <p className="mt-2 text-center text-xs text-slate-400">A/D bergerak · W/Space lompat · X tembak · C pedang · Shift dash · Q/E ganti senjata · F JAKIR</p>
-            <ul className="mt-4 space-y-2">
+            <p className="mt-2 text-center text-xs text-slate-400">A/D bergerak · W/Space lompat · X tembak · C pedang · Shift dash · R Overdrive · Q/E ganti senjata · F JAKIR</p>
+            <div className="mt-3 rounded-xl border border-white/10 p-3">
+              <SettingsPanel settings={settings} onChange={onSettings} />
+            </div>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
               {weapons.owned.map((id) => (
                 <li key={id}>
                   <button
@@ -216,7 +284,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
             </ul>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus onClick={resume} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Lanjutkan</button>
-              <button type="button" onClick={() => onStart(run.level, false)} className={`${BUTTON} border border-white/20`}>Ulangi level</button>
+              <button type="button" onClick={() => onStart(run.level, 0)} className={`${BUTTON} border border-white/20`}>Ulangi level</button>
               <button type="button" onClick={onExit} className={`${BUTTON} border border-white/20`}>Pilih level</button>
             </div>
           </div>
@@ -234,19 +302,19 @@ export default function GameStage({ run, progress, dialogue: Dialogue, onStart, 
                 <p className="mt-2 font-black text-amber-300">Senjata terbuka: {reward.name}</p>
                 <p className="text-sm text-slate-300">{reward.description}</p>
                 <p className="mt-4 text-sm text-slate-300">{LEVEL_END_NOTE[run.level]}</p>
-                {!nextLevel && <p className="mt-2 font-black text-emerald-300">Kamu menamatkan Guardians of Health!</p>}
+                {!nextLevel && <p className="mt-2 font-black text-emerald-300">Sepuluh penjaga kalah. Kamu menamatkan Guardians of Health!</p>}
               </>
             ) : (
               <p className="mt-3 text-sm text-slate-300">Perhatikan tanda peringatan sebelum serangan datang.</p>
             )}
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {result.won && nextLevel && (
-                <button type="button" autoFocus onClick={() => onStart(nextLevel.id, false)} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Level berikutnya</button>
+                <button type="button" autoFocus onClick={() => onStart(nextLevel.id, 0)} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Level berikutnya</button>
               )}
-              {!result.won && result.checkpoint && (
-                <button type="button" autoFocus onClick={() => onStart(run.level, true)} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Dari checkpoint</button>
+              {!result.won && result.checkpoint > 0 && (
+                <button type="button" autoFocus onClick={() => onStart(run.level, result.checkpoint)} className={`${BUTTON} bg-emerald-500 text-slate-950`}>Dari checkpoint</button>
               )}
-              <button type="button" onClick={() => onStart(run.level, false)} className={`${BUTTON} border border-white/20`}>Ulangi level</button>
+              <button type="button" onClick={() => onStart(run.level, 0)} className={`${BUTTON} border border-white/20`}>Ulangi level</button>
               <button type="button" onClick={onExit} className={`${BUTTON} border border-white/20`}>Pilih level</button>
             </div>
           </div>
