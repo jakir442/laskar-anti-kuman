@@ -1,3 +1,4 @@
+import type { WeaponId } from "../types";
 import type { Settings } from "./settings";
 
 export type Track = "menu" | "explore-a" | "explore-b" | "explore-c" | "boss" | "final";
@@ -5,6 +6,8 @@ export type Sfx =
   | "jump" | "land" | "dash" | "blaster" | "slash" | "hit" | "explode" | "hurt" | "checkpoint" | "phase"
   | "boss-down" | "weapon-get" | "unlock" | "select" | "warn" | "ult-charge" | "ult-blast"
   | "jakir-charge" | "jakir-slash" | "jakir-impact"
+  | "death" | "s-up" | "s-thrust" | "s-spin"
+  | `h-${Exclude<WeaponId, "sword">}` | `d-${Exclude<WeaponId, "sword">}`
   | "w-aero" | "w-pulse" | "w-shield" | "w-inferno" | "w-cryo" | "w-thunder" | "w-titan" | "w-toxic" | "w-nebula" | "w-omega";
 
 const BASE = "/assets/audio/";
@@ -17,7 +20,7 @@ class AudioManager {
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private source: AudioBufferSourceNode | null = null;
   private track: Track | null = null;
-  private settings: Settings = { music: 0.55, sfx: 0.8, muted: false, buttonSize: 1, calm: false };
+  private settings: Settings = { name: "", music: 0.55, sfx: 0.8, muted: false, buttonSize: 1, calm: false };
   private last = new Map<Sfx, number>();
 
   /** Harus dipanggil dari interaksi pengguna (kebijakan autoplay browser). */

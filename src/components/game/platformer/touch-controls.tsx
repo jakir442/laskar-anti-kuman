@@ -50,16 +50,15 @@ export default function TouchControls({ input, state, scale }: Props) {
         {button("left", "left", "Kiri", { size: 4.25 })}
         {button("right", "right", "Kanan", { size: 4.25 })}
       </div>
-      <div className="flex flex-col items-end gap-2">
-        <div className="flex gap-3">
-          {button("next", "swap", "Ganti senjata", { size: 2.9 })}
-          {button("assist", "ally", "Bantuan JAKIR", { size: 2.9, ready: state?.assist ?? 0, tone: "#ef4444" })}
-          {button("ultimate", "ultimate", "Guardian Overdrive", { size: 3.3, ready: (state?.ultimate ?? 0) / 100, tone: "#f59e0b" })}
-        </div>
-        <div className="flex items-end gap-2">
-          {button("dash", "dash", "Dash", { size: 3.2, ready: state?.dash ?? 1 })}
-          {button("sword", "sword", "Tebas pedang", { tone: "#10b981" })}
-          {button("shoot", "shoot", `Tembak ${weapon?.name ?? ""}`, { tone: "#0ea5e9", image: weapon && weapon.id !== "blaster" ? weapon.icon : undefined })}
+      <div className="flex items-end gap-2">
+        {button("dash", "dash", "Dash", { size: 3.2, ready: state?.dash ?? 1 })}
+        {button("sword", "sword", "Tebas pedang", { tone: "#10b981" })}
+        {button("shoot", "shoot", `Tembak ${weapon?.name ?? ""}`, { tone: "#0ea5e9", image: weapon && weapon.id !== "blaster" ? weapon.icon : undefined })}
+        {/* Tombol jarang pakai ditumpuk di tepi kanan agar tidak menutupi arena. */}
+        <div className="flex flex-col items-center gap-2">
+          {button("next", "swap", "Ganti senjata", { size: 2.7 })}
+          {button("assist", "ally", "Bantuan JAKIR", { size: 2.7, ready: state?.assist ?? 0, tone: "#ef4444" })}
+          {button("ultimate", "ultimate", "Guardian Overdrive", { size: 3, ready: (state?.ultimate ?? 0) / 100, tone: "#f59e0b" })}
           {button("jump", "jump", "Lompat", { size: 4.25 })}
         </div>
       </div>

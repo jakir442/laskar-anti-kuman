@@ -5,6 +5,7 @@ import type { Boss, ShotOptions } from "../entities/boss";
 import type { Enemy } from "../entities/enemy";
 import type { Player } from "../entities/player";
 import type { WeaponId } from "../types";
+import { muzzle } from "./armor-effects";
 import { audio, type Sfx } from "./audio";
 import type { World } from "./hazards";
 import type { WeaponInventory } from "./weapon-system";
@@ -44,11 +45,31 @@ export type CombatHooks = {
 
 const overlaps = Phaser.Geom.Intersects.RectangleToRectangle;
 
+/** Rentetan saat tombol tembak ditahan. */
+const HOLD: Record<Exclude<WeaponId, "sword">, { cooldown: number; cost: number }> = {
+  blaster: { cooldown: 120, cost: 0 }, aero: { cooldown: 230, cost: 1.4 }, pulse: { cooldown: 340, cost: 2.2 },
+  shield: { cooldown: 260, cost: 1 }, inferno: { cooldown: 320, cost: 2.4 }, cryo: { cooldown: 250, cost: 1.6 },
+  thunder: { cooldown: 290, cost: 2 }, titan: { cooldown: 520, cost: 3 }, toxic: { cooldown: 420, cost: 2.4 },
+  nebula: { cooldown: 250, cost: 1.6 }, omega: { cooldown: 190, cost: 1.5 },
+};
+
+type SwordStyle = "guardian-slash" | "guardian-slash2" | "guardian-thrust" | "guardian-spin";
+/** back/front: jangkauan ke belakang dan depan; top/h: tinggi kotak serang relatif pemain. */
+const SWORD: { pose: SwordStyle; sound: Sfx; ms: number; back: number; front: number; top: number; h: number; damage: number; name: string }[] = [
+  { pose: "guardian-slash", sound: "slash", ms: 230, back: 8, front: 92, top: -58, h: 96, damage: 3, name: "Tebas" },
+  { pose: "guardian-slash2", sound: "s-up", ms: 240, back: 8, front: 84, top: -110, h: 148, damage: 3, name: "Tebas naik" },
+  { pose: "guardian-thrust", sound: "s-thrust", ms: 250, back: 0, front: 146, top: -30, h: 48, damage: 4, name: "Tusukan" },
+  { pose: "guardian-spin", sound: "s-spin", ms: 300, back: 100, front: 100, top: -76, h: 128, damage: 5, name: "Putaran" },
+];
+
 export class Combat {
   private shots: Shot[] = [];
   private clouds: Cloud[] = [];
   ultimate = 0;
   private omegaShot = 0;
+  private combo = 0;
+  private comboTime = 0;
+  private warned = false;
 
   constructor(private scene: Phaser.Scene, private weapons: WeaponInventory, private hooks: CombatHooks) {}
 
@@ -102,15 +123,92 @@ export class Combat {
     this.hooks.world.hitBlocks(box, weapon);
   }
 
-  slash(): void {
-    if (this.weapons.use("sword", this.hooks.player.energy) === null) return;
+  /** Tekan beruntun untuk kombo empat gaya; di udara selalu tebasan putar. */
+  slash(): boolean {
+    if (this.weapons.use("sword", this.hooks.player.energy) === null) return false;
     const player = this.hooks.player;
-    player.pose("guardian-slash", 230);
-    audio.play("slash");
-    const x = player.facing > 0 ? player.x - 8 : player.x - 92;
-    const box = new Phaser.Geom.Rectangle(x, player.y - 58, 100, 96);
-    this.area(box, WEAPONS.sword.damage, "sword");
+    if (this.comboTime <= 0) this.combo = 0;
+    const airborne = !player.grounded;
+    const style = SWORD[airborne ? 3 : this.combo];
+    this.combo = airborne ? 0 : (this.combo + 1) % SWORD.length;
+    this.comboTime = 750;
+    player.pose(style.pose, style.ms);
+    audio.play(style.sound);
+    if (style.pose === "guardian-thrust") player.lunge(110);
+    const left = player.facing > 0 ? player.x - style.back : player.x - style.front;
+    const box = new Phaser.Geom.Rectangle(left, player.y + style.top, style.back + style.front, style.h);
+    this.area(box, style.damage, "sword");
     for (const shot of [...this.shots]) if (!shot.weapon && shot.destructible && overlaps(box, this.boxOf(shot))) this.remove(shot, true);
+    return true;
+  }
+
+  /** Tembakan selama tombol ditahan: irama, suara, dan semburannya berbeda dari sekali tekan. */
+  burst(): void {
+    const id = this.weapons.active;
+    if (id === "sword") return;
+    const player = this.hooks.player;
+    const rule = HOLD[id];
+    if (player.energy < rule.cost) {
+      player.bursting = false;
+      if (!this.warned) this.hooks.toast("Energi senjata belum cukup");
+      this.warned = true;
+      return;
+    }
+    this.warned = false;
+    player.bursting = true;
+    const cost = this.weapons.useBurst(id, player.energy, rule);
+    if (cost === null) return;
+    player.energy -= cost;
+    const dir = player.facing;
+    const x = player.x + dir * 36;
+    const y = player.y - 8;
+    const color = WEAPONS[id].color;
+    const jitter = Phaser.Math.Between(-9, 9);
+    const sprite = (key: string) => this.scene.add.sprite(x, y + jitter, key).setFlipX(dir < 0);
+    audio.play(`h-${id}` as Sfx);
+    muzzle(this.scene, id, x, y, dir);
+    switch (id) {
+      case "blaster":
+        this.friendly(sprite("shot-blaster").play("shot-blaster").setScale(0.75), id, { vx: dir * 760, vy: jitter * 5 });
+        break;
+      case "aero":
+        this.friendly(sprite("shot-aero").play("shot-aero").setScale(0.65), id, { vx: dir * 820, w: 36, h: 22, damage: 1, pierce: true, life: 650 });
+        break;
+      case "pulse":
+        this.friendly(sprite("shot-pulse").setScale(0.4), id, { vx: dir * 520, w: 16, h: 36, damage: 2, pierce: true, solid: false, life: 560 });
+        break;
+      case "shield":
+        player.shield = Math.max(player.shield, 450);
+        this.area(new Phaser.Geom.Rectangle(player.x - 56, player.y - 56, 112, 104), 1, id);
+        break;
+      case "inferno":
+        this.friendly(sprite("shot-orb").setTint(color), id, { vx: dir * 540, vy: -150, gravity: 900, w: 22, h: 22, damage: 2, explode: true });
+        break;
+      case "cryo":
+        for (const vy of [-90, 90]) this.friendly(sprite("shot-shard").setTint(color), id, { vx: dir * 640, vy, damage: 1, life: 420, solid: false });
+        this.hooks.world.freezeNodes(new Phaser.Geom.Rectangle(dir > 0 ? player.x : player.x - 190, player.y - 110, 190, 150));
+        break;
+      case "thunder":
+        this.thunder();
+        break;
+      case "titan":
+        this.friendly(this.scene.add.sprite(x, player.actor.body.bottom - 16, "shot-gust").setFlipX(dir < 0).setTint(color), id, { vx: dir * 520, w: 44, h: 30, damage: 4, pierce: true, life: 420 });
+        break;
+      case "toxic": {
+        const cx = player.x + dir * (80 + Phaser.Math.Between(0, 90));
+        const view = this.scene.add.circle(cx, y + jitter, 36, color, 0.35).setStrokeStyle(3, color).setDepth(11);
+        this.clouds.push({ view, x: cx, y: y + jitter, r: 46, life: 900, tick: 0, damage: 1 });
+        break;
+      }
+      case "nebula":
+        this.friendly(sprite("shot-star"), id, { vx: dir * 480, vy: jitter * 22, homing: true, life: 1200, w: 22, h: 22, solid: false, damage: 1 });
+        break;
+      case "omega":
+        for (const vy of player.omega > 0 ? [-140, 0, 140] : [jitter * 8]) {
+          this.friendly(sprite("shot-star").setTint(0xfca5a5), id, { vx: dir * 660, vy, w: 22, h: 22, pierce: true });
+        }
+        break;
+    }
   }
 
   private friendly(sprite: Phaser.GameObjects.Sprite, weapon: WeaponId, partial: Partial<Shot>): void {
@@ -121,6 +219,7 @@ export class Combat {
   }
 
   fire(pressed: boolean): void {
+    if (this.weapons.active === "sword") return;
     const id = this.weapons.active;
     const player = this.hooks.player;
     // Mode Omega menggantikan tembakan selama aktif.
@@ -193,8 +292,6 @@ export class Combat {
       case "omega":
         player.omega = 8000;
         this.hooks.toast("Omega Mode aktif!");
-        break;
-      case "sword":
         break;
     }
   }
@@ -313,6 +410,7 @@ export class Combat {
     const seconds = delta / 1000;
     const player = this.hooks.player;
     this.omegaShot = Math.max(0, this.omegaShot - delta);
+    this.comboTime = Math.max(0, this.comboTime - delta);
 
     for (const cloud of [...this.clouds]) {
       cloud.life -= delta;

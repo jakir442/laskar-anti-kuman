@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { preloadAssets, registerAnimations } from "../assets";
 import { PLATFORMER_CONFIG as CFG } from "../config";
 import { BOSSES } from "../data/bosses";
-import { BOSS_INTRO, BOSS_OUTRO, BOSS_PHASE, DIALOGUES, KNOWLEDGE } from "../data/dialogues";
+import { BOSS_INTRO, BOSS_OUTRO, BOSS_PHASE, DEATH_LINES, DIALOGUES, KNOWLEDGE } from "../data/dialogues";
 import { WEAPONS } from "../data/weapons";
 import { Boss, type BossContext } from "../entities/boss";
 import { Enemy } from "../entities/enemy";
@@ -14,7 +14,7 @@ import { World } from "../systems/hazards";
 import type { InputManager } from "../systems/input";
 import { guardianOverdrive } from "../systems/ultimate";
 import type { WeaponInventory } from "../systems/weapon-system";
-import type { DialogueLine, DialogueStyle, EnemyData, LevelDefinition, PickupData, SceneHost } from "../types";
+import type { SiegeData, DialogueLine, DialogueStyle, EnemyData, LevelDefinition, PickupData, SceneHost } from "../types";
 
 export type LevelSceneData = {
   level: LevelDefinition;
@@ -46,10 +46,16 @@ export default class LevelScene extends Phaser.Scene {
   private knowledge = 0;
   private germs = 0;
   private assistCooldown = 0;
+  private shootHeld = 0;
+  private swordBuffer = 0;
   private hudClock = 0;
   private reached = 0;
   private safe: { x: number; y: number } = { x: 100, y: G };
   private over = false;
+  private siege: { data: SiegeData; wave: number; foes: Enemy[]; pending: boolean; open: (() => void)[] } | null = null;
+  private cleared = new Set<SiegeData>();
+  private floor = 0;
+  private gate!: Phaser.GameObjects.Sprite;
 
   constructor() {
     super("level");
@@ -68,8 +74,12 @@ export default class LevelScene extends Phaser.Scene {
     this.knowledge = 0;
     this.germs = 0;
     this.assistCooldown = 0;
+    this.shootHeld = 0;
+    this.swordBuffer = 0;
     this.hudClock = 0;
     this.over = false;
+    this.siege = null;
+    this.cleared = new Set();
     this.reached = Math.min(data.checkpoint, data.level.checkpoints.length);
     this.safe = { x: this.reached ? data.level.checkpoints[this.reached - 1] : 100, y: G };
   }
@@ -96,7 +106,7 @@ export default class LevelScene extends Phaser.Scene {
     level.checkpoints.forEach((x, i) => {
       this.posts.push(this.add.sprite(x, G + 4, "checkpoint-post", i < this.reached ? 1 : 0).setOrigin(0.5, 1).setDepth(1));
     });
-    this.add.sprite(level.arenaX - 70, G + 4, "exit-gate", 1).setOrigin(0.5, 1).setDepth(1);
+    this.gate = this.add.sprite(level.arenaX - 70, G + 4, "exit-gate", 0).setOrigin(0.5, 1).setDepth(1);
 
     this.player = new Player(this, this.safe.x);
     this.player.weapon = weapons.active;
@@ -112,10 +122,14 @@ export default class LevelScene extends Phaser.Scene {
       toast: (message) => this.cfg.host.toast(message),
     });
 
+    this.cameras.main.scrollY = this.floor;
     for (const data of level.enemies) if (data.x > this.safe.x + 200) this.addEnemy(data);
     if (this.reached) for (const trigger of level.triggers) if (trigger.x <= this.safe.x) this.fired.add(trigger.dialogue);
 
-    this.cameras.main.setBounds(0, level.top, width, CFG.height - level.top);
+    // Di layar sentuh kamera dibuat lebih rendah agar tombol menutupi tanah, bukan karakter.
+    this.floor = window.matchMedia("(pointer: coarse)").matches ? 80 : 0;
+    for (const siege of level.sieges) if (siege.x < this.safe.x) this.cleared.add(siege);
+    this.cameras.main.setBounds(0, level.top, width, CFG.height - level.top + this.floor);
     this.cameras.main.startFollow(this.player.actor, true, 0.12, 0.12);
     this.cameras.main.setDeadzone(100, 120);
     this.cameras.main.setFollowOffset(-80, 0);
@@ -132,10 +146,81 @@ export default class LevelScene extends Phaser.Scene {
     this.emitHud();
   }
 
-  private addEnemy(data: EnemyData): void {
+  private addEnemy(data: EnemyData): Enemy {
     const enemy = new Enemy(this, data, this.cfg.level.order);
     this.world.addActor(enemy.actor);
     this.enemies.push(enemy);
+    return enemy;
+  }
+
+  // ---------- pengepungan ----------
+
+  private updateSiege(): void {
+    const { level, host } = this.cfg;
+    if (!this.siege) {
+      const data = level.sieges.find((item) => !this.cleared.has(item) && this.player.x >= item.x + 400 && this.player.x < item.x + 900);
+      if (!data || !this.player.grounded) return;
+      this.siege = { data, wave: 0, foes: [], pending: false, open: [this.world.gate(data.x), this.world.gate(data.x + 928)] };
+      this.cameras.main.stopFollow();
+      this.cameras.main.pan(data.x + 480, CFG.height / 2 + this.floor, 450, "Sine.easeInOut");
+      audio.play("warn");
+      host.toast("Pengepungan! Kalahkan semua kuman.");
+      this.nextWave();
+      if (!this.fired.has("siege-first") && level.order === 1) {
+        this.fired.add("siege-first");
+        this.say(DIALOGUES["siege-first"], "normal");
+      }
+      return;
+    }
+    const siege = this.siege;
+    if (siege.pending) return;
+    // Pengaman: musuh yang keluar arena dianggap kalah agar pintu tidak terkunci selamanya.
+    for (const foe of siege.foes) {
+      if (foe.alive && (foe.actor.y > 700 || foe.actor.x < siege.data.x - 60 || foe.actor.x > siege.data.x + 1020)) foe.hit(9999);
+    }
+    if (siege.foes.some((foe) => foe.alive)) return;
+    if (siege.wave < siege.data.waves.length) {
+      this.nextWave();
+      return;
+    }
+    siege.open.forEach((open) => open());
+    this.cleared.add(siege.data);
+    this.siege = null;
+    this.score += 300;
+    this.player.hp = Math.min(CFG.player.maxHealth, this.player.hp + 2);
+    audio.play("unlock");
+    host.toast("Jalan terbuka! Nyawa +2");
+    this.cameras.main.panEffect.reset();
+    this.cameras.main.startFollow(this.player.actor, true, 0.12, 0.12);
+    this.cameras.main.setFollowOffset(-80, 0);
+  }
+
+  /** Tandai tempat muncul dulu, baru kumannya datang, supaya pemain sempat menghindar. */
+  private nextWave(): void {
+    const siege = this.siege;
+    if (!siege) return;
+    const kinds = siege.data.waves[siege.wave];
+    siege.wave += 1;
+    siege.pending = true;
+    const left = siege.data.x;
+    const side = this.player.x < left + 480 ? 1 : -1;
+    const spots = kinds.map((kind, i) => ({
+      kind,
+      x: Phaser.Math.Clamp(left + 480 + side * (130 + i * 110), left + 70, left + 890),
+      y: kind === "spiky" || kind === "drone" ? 290 : kind === "elite" ? 420 : 440,
+    }));
+    for (const spot of spots) {
+      const mark = this.add.circle(spot.x, spot.y, 26).setStrokeStyle(4, 0xef4444).setDepth(11);
+      this.tweens.add({ targets: mark, scale: 0.3, alpha: 0.2, duration: 700, onComplete: () => mark.destroy() });
+    }
+    this.time.delayedCall(720, () => {
+      siege.foes = spots.map((spot) => {
+        const foe = this.addEnemy({ x: left + 480, y: spot.y, kind: spot.kind, range: 400 });
+        foe.actor.body.reset(spot.x, spot.y);
+        return foe;
+      });
+      siege.pending = false;
+    });
   }
 
   // ---------- putaran utama ----------
@@ -168,8 +253,14 @@ export default class LevelScene extends Phaser.Scene {
     this.updateContacts();
     this.updatePickups();
     this.updateTriggers();
+    this.updateSiege();
 
     this.safe = this.world.safeSpot(player) ?? this.safe;
+    if (Number(this.gate.frame.name) === 0 && player.x > this.cfg.level.arenaX - 360) {
+      this.gate.setFrame(1);
+      this.tweens.add({ targets: this.gate, scaleX: 1.12, scaleY: 1.12, yoyo: true, duration: 180 });
+      audio.play("unlock");
+    }
     if (player.y > CFG.height + 100) this.fall();
     if (player.hp <= 0) this.lose();
     else if (player.hp <= 3 && !this.fired.has("low-health") && player.grounded) {
@@ -199,10 +290,14 @@ export default class LevelScene extends Phaser.Scene {
       host.toast(`Senjata: ${WEAPONS[id].name}`);
       this.hudClock = 0;
     }
-    if (input.consume("sword")) this.combat.slash();
-    const pressed = input.consume("shoot");
-    const auto = weapons.active === "blaster" || (weapons.active === "omega" && this.player.omega > 0);
-    if (pressed || (auto && input.isDown("shoot"))) this.combat.fire(pressed);
+    // Tekanan pedang disimpan sebentar supaya kombo terasa mulus.
+    if (input.consume("sword")) this.swordBuffer = 260;
+    if (this.swordBuffer > 0) this.swordBuffer = this.combat.slash() ? 0 : this.swordBuffer - delta;
+    // Sekali tekan menembak sekali; ditahan lebih lama menjadi rentetan.
+    if (input.consume("shoot")) this.combat.fire(true);
+    this.shootHeld = input.isDown("shoot") ? this.shootHeld + delta : 0;
+    if (this.shootHeld >= 240) this.combat.burst();
+    else this.player.bursting = false;
     if (input.consume("ultimate")) {
       guardianOverdrive(this, weapons.active, {
         player: this.player, combat: this.combat, world: this.world, calm: this.cfg.calm,
@@ -288,7 +383,7 @@ export default class LevelScene extends Phaser.Scene {
         this.score += 80;
         this.cfg.host.knowledge(info);
         const note = KNOWLEDGE[info];
-        this.say([{ speaker: "jakir", text: `${note.title}. ${note.text}` }], "normal");
+        this.say([{ speaker: "jakir", text: `{nama}, ada catatan baru. ${note.title}: ${note.text}` }], "normal");
       }
       this.hudClock = 0;
     }
@@ -350,7 +445,9 @@ export default class LevelScene extends Phaser.Scene {
     this.player.actor.body.setVelocity(0, 0);
     this.player.sprite.play("hero-idle", true);
     this.cameras.main.stopFollow();
-    this.cameras.main.pan(left + CFG.width / 2, CFG.height / 2, 700, "Sine.easeInOut");
+    this.cameras.main.pan(left + CFG.width / 2, CFG.height / 2 + this.floor, 700, "Sine.easeInOut");
+    this.cameras.main.fadeIn(350, 2, 6, 23);
+    this.cfg.host.toast(`Gerbang boss: ${BOSSES[level.boss].name}`);
     this.world.wall(left - 32);
     this.world.wall(left + CFG.width);
     for (const enemy of this.enemies) if (enemy.alive && enemy.actor.x > left - 400) enemy.hit(999);
@@ -387,7 +484,7 @@ export default class LevelScene extends Phaser.Scene {
     this.player.hp = Math.max(0, this.player.hp - 2);
     this.player.actor.body.reset(this.safe.x, this.safe.y - 70);
     this.player.invulnerable = CFG.player.invulnerabilityMs;
-    this.cameras.main.centerOn(this.safe.x, this.safe.y - 200);
+    this.cameras.main.centerOn(this.safe.x, this.safe.y - 200 + this.floor);
     audio.play("hurt");
     this.cfg.host.toast("Kembali ke pijakan aman.");
   }
@@ -403,11 +500,16 @@ export default class LevelScene extends Phaser.Scene {
     if (this.over) return;
     this.over = true;
     this.emitHud();
-    this.player.actor.body.setVelocity(0, 0);
-    this.player.sprite.setOrigin(0.5, 91 / 96).setAlpha(1).play("hero-defeat");
     if (this.boss) this.boss.active = false;
     audio.music(null);
-    this.time.delayedCall(1300, () => this.result(false));
+    const { x } = this.player;
+    this.player.explode();
+    if (!this.cfg.calm) this.cameras.main.shake(320, 0.012);
+    // Tunggu ledakan selesai, baru JAKIR memanggil.
+    this.time.delayedCall(1100, () => {
+      this.jakir.appear(x + 40, this.safe.y, false);
+      this.say(Phaser.Utils.Array.GetRandom(DEATH_LINES), "normal", () => this.result(false));
+    });
   }
 
   private win(): void {

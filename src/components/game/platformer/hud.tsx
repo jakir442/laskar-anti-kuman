@@ -5,13 +5,14 @@ import ControlIcon from "@/components/game/platformer/icons";
 import { WEAPONS } from "@/game/platformer/data/weapons";
 import type { HudState } from "@/game/platformer/types";
 
-export default function Hud({ state, onPause }: { state: HudState; onPause: () => void }) {
+export default function Hud({ name, state, onPause }: { name: string; state: HudState; onPause: () => void }) {
   const weapon = WEAPONS[state.weapon];
   const ready = state.ultimate >= 100;
   return (
     <div className="pointer-events-none absolute inset-0 z-10 select-none p-[1em] text-[clamp(8px,1.45cqw,15px)] font-bold text-white">
       <div className="flex items-start justify-between gap-2">
         <div className="rounded-[.8em] bg-slate-950/80 p-[.6em]">
+          <p className="mb-[.3em] max-w-[11em] truncate text-emerald-300">{name}</p>
           <div className="flex items-center gap-[.18em]" aria-label={`Nyawa ${state.hp} dari ${state.maxHp}`}>
             {Array.from({ length: state.maxHp }, (_, i) => (
               <span key={i} className={`h-[1em] w-[.75em] rounded-[.18em] ${i >= state.hp ? "bg-slate-700" : state.hp <= 3 ? "bg-red-500" : "bg-emerald-400"}`} />

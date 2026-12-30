@@ -28,7 +28,7 @@ export function guardianOverdrive(scene: Phaser.Scene, weapon: WeaponId, hooks: 
   }
   combat.ultimate = 0;
   const color = WEAPONS[weapon].color;
-  hooks.toast(`Guardian Overdrive: ${WEAPONS[weapon].ultimate}!`);
+  hooks.toast(`Overdrive: ${WEAPONS[weapon].ultimate}!`);
   player.invulnerable = Math.max(player.invulnerable, CFG.ultimate.chargeMs + 700);
   player.hold("hero-victory", CFG.ultimate.chargeMs);
   audio.play("ult-charge");

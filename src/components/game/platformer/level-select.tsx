@@ -8,7 +8,7 @@ import { KNOWLEDGE, SPEAKERS } from "@/game/platformer/data/dialogues";
 import { LEVELS } from "@/game/platformer/data/levels";
 import { WEAPONS } from "@/game/platformer/data/weapons";
 import { isUnlocked, ownedWeapons, type Progress } from "@/game/platformer/systems/progression";
-import type { Settings } from "@/game/platformer/systems/settings";
+import { DEFAULT_NAME, NAME_LIMIT, type Settings } from "@/game/platformer/systems/settings";
 import type { LevelId, WeaponId } from "@/game/platformer/types";
 
 type Props = {
@@ -31,6 +31,20 @@ export default function LevelSelect({ progress, settings, onSettings, onStart, o
 
   return (
     <div className="space-y-6">
+      <label className="block max-w-sm">
+        <span className="text-sm font-bold">Nama pemain</span>
+        <input
+          type="text"
+          value={settings.name}
+          maxLength={NAME_LIMIT}
+          placeholder={DEFAULT_NAME}
+          autoComplete="off"
+          onChange={(event) => onSettings({ ...settings, name: event.target.value })}
+          className="mt-1 min-h-12 w-full rounded-xl border border-white/20 bg-slate-900 px-4 text-base font-bold text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+        />
+        <span className="mt-1 block text-xs text-slate-400">Kosongkan untuk memakai nama {DEFAULT_NAME}.</span>
+      </label>
+
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => onStart(next, progress.checkpoint?.level === next ? progress.checkpoint.index : 0)} className="min-h-12 rounded-xl bg-emerald-500 px-6 font-black text-slate-950 hover:bg-emerald-400">
           {started ? "Lanjutkan permainan" : "Mulai permainan"}

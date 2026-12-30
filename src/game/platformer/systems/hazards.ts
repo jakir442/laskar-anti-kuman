@@ -64,7 +64,8 @@ export class World {
   private build(data: PlatformData): void {
     const { x, y, w, kind } = data;
     const surface = data.surface ?? "normal";
-    const height = data.h ?? (kind === "ledge" ? 14 : CFG.height - y + 4);
+    // Tanah diteruskan ke bawah layar untuk tampilan sentuh yang kameranya lebih rendah.
+    const height = data.h ?? (kind === "ledge" ? 14 : CFG.height - y + 100);
     const tiles: Phaser.GameObjects.Image[] = [];
     for (let dx = 0; dx < w; dx += 32) {
       const width = Math.min(32, w - dx);
@@ -122,6 +123,21 @@ export class World {
   /** Dinding arena boss. */
   wall(x: number): void {
     this.solid(x, -700, 32, G + 700, false);
+  }
+
+  /** Pintu sementara; panggil fungsi yang dikembalikan untuk membukanya. */
+  gate(x: number): () => void {
+    const rect = this.solid(x, -700, 32, G + 700, false);
+    const bars: Phaser.GameObjects.Rectangle[] = [];
+    for (let y = G - 24; y > 0; y -= 52) {
+      bars.push(this.scene.add.rectangle(x + 16, y, 26, 44, 0x1e293b).setStrokeStyle(3, 0xef4444).setDepth(6).setScale(1, 0));
+    }
+    this.scene.tweens.add({ targets: bars, scaleY: 1, duration: 220, delay: this.scene.tweens.stagger(25, {}) });
+    return () => {
+      this.solids.splice(this.solids.indexOf(rect), 1);
+      rect.destroy();
+      this.scene.tweens.add({ targets: bars, scaleY: 0, alpha: 0, duration: 260, onComplete: () => bars.forEach((bar) => bar.destroy()) });
+    };
   }
 
   zone(x: number, y: number, w: number, h: number, warn: number, active: number, style: JetStyle | null = null): void {
