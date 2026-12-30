@@ -5,13 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SPEAKERS } from "@/game/platformer/data/dialogues";
 import type { DialogueLine, DialogueStyle } from "@/game/platformer/types";
 
-export type DialogueBoxProps = { lines: DialogueLine[]; variant: DialogueStyle; onDone: () => void };
+export type DialogueBoxProps = { name: string; lines: DialogueLine[]; variant: DialogueStyle; onDone: () => void };
 
-export default function DialogueBox({ lines, variant, onDone }: DialogueBoxProps) {
+export default function DialogueBox({ name, lines, variant, onDone }: DialogueBoxProps) {
   const [position, setPosition] = useState({ line: 0, chars: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
-  const line = lines[position.line];
-  const speaker = SPEAKERS[line.speaker];
+  const source = lines[position.line];
+  // Sapaan "Guardian" diganti nama pemain; nama jurus "Guardian Overdrive" tetap.
+  const line = { ...source, text: source.text.replace(/\bGuardian\b(?! Overdrive)/g, () => name) };
+  const speaker = line.speaker === "guardian" ? { ...SPEAKERS.guardian, name } : SPEAKERS[line.speaker];
   const typing = position.chars < line.text.length;
   const boss = variant === "boss" && line.speaker !== "jakir" && line.speaker !== "guardian";
 

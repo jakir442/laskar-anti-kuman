@@ -56,6 +56,8 @@ export type RegionData = { x: number; w: number; wind?: number; gravity?: number
 /** Penghalang opsional yang hanya bisa dibuka senjata tertentu. */
 export type BlockData = { x: number; y: number; w: number; h: number; needs: WeaponId[] };
 export type NodeData = { x: number; y: number };
+/** Pengepungan: pintu terkunci sampai semua gelombang kalah. */
+export type SiegeData = { x: number; waves: EnemyKind[][] };
 export type TriggerData = { x: number; dialogue: string; jakir: boolean };
 
 export type LevelDefinition = {
@@ -77,6 +79,7 @@ export type LevelDefinition = {
   regions: RegionData[];
   blocks: BlockData[];
   nodes: NodeData[];
+  sieges: SiegeData[];
   triggers: TriggerData[];
 };
 

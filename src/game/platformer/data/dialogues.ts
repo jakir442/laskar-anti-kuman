@@ -15,7 +15,7 @@ export const SPEAKERS: Record<SpeakerId, { name: string; portrait: string }> = {
 };
 
 export const DIALOGUES: Record<string, DialogueLine[]> = {
-  "ventilation-intro": [j("Guardian, udara di menara ini terjebak. Kita buka jalannya."), g("Blaster dan pedang siap."), j("Kuman di sini metafora risiko, bukan orang yang sakit.")],
+  "ventilation-intro": [j("Guardian, udara di menara ini terjebak. Kita buka jalannya."), g("Blaster dan pedang siap."), j("Kuman di sini metafora risiko, bukan orang yang sakit."), j("Tekan lompat sekali lagi di udara untuk lompatan kedua.")],
   "district-intro": [j("Distrik padat. Drone dan mesin angkat ada di mana-mana. Jaga ritmemu.")],
   "medical-intro": [j("Laboratorium mikroba fiktif. Sinyal ketakutan berasal dari sini.")],
   "foundry-intro": [j("Pabrik energi. Lantainya bergerak dan apinya berkala. Baca polanya dulu.")],
@@ -48,6 +48,8 @@ export const DIALOGUES: Record<string, DialogueLine[]> = {
   "waste-preboss": [j("Cari ruang aman saat kabut naik. Titan Breaker menembus zirahnya.")],
   "orbital-preboss": [j("Penguasa orbit. Toxic Reaper mengacaukan perisainya.")],
   "core-preboss": [j("Omega Kuman. Tiga lapis pertahanan. Nebula Wings akan memberimu ruang.")],
+  "secret-found": [j("Ada jalur tersembunyi di atas. Penasaran boleh, asal hati-hati.")],
+  "siege-first": [j("Pintu terkunci! Bersihkan semua gelombang untuk membukanya.")],
   "low-health": [j("Nyawamu kritis! Mundur sebentar, baca serangannya.")],
 };
 
@@ -88,7 +90,7 @@ export const BOSS_OUTRO: Record<BossId, DialogueLine[]> = {
   voltarix: out("voltarix", "Sirkuit terputus...", "Informasi yang benar melindungi lebih banyak orang daripada kabar yang menakutkan.", "THUNDER ARC siap."),
   tremorax: out("tremorax", "Tanah... diam...", "Lingkungan rumah yang terang dan berventilasi baik tetap perlu kebiasaan sehat lainnya.", "TITAN BREAKER terbuka."),
   toximor: out("toximor", "Kabutku tersapu...", "Orang yang berobat butuh teman yang mengingatkan, bukan yang menghakimi.", "TOXIC REAPER milikmu."),
-  nebulord: out("nebulord", "Orbitku runtuh...", "Satu bentengnya lagi. Kamu sudah jauh.", "NEBULA WINGS terbuka. Tahan lompat untuk terbang."),
+  nebulord: out("nebulord", "Orbitku runtuh...", "Satu bentengnya lagi. Kamu sudah jauh.", "NEBULA WINGS terbuka. Setelah lompatan ganda, tekan lompat lagi untuk terbang."),
   omega: [
     b("omega", "Mustahil... kalian tidak sendirian..."),
     j("TBC dapat dicegah dan diobati. Periksa, jalani pengobatan sampai tuntas, dan saling mendukung."),

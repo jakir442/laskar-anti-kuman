@@ -18,7 +18,7 @@ import { WEAPONS } from "@/game/platformer/data/weapons";
 import { audio } from "@/game/platformer/systems/audio";
 import { enterImmersive } from "@/game/platformer/systems/display";
 import { InputManager } from "@/game/platformer/systems/input";
-import type { Settings } from "@/game/platformer/systems/settings";
+import { playerName, type Settings } from "@/game/platformer/systems/settings";
 import { ownedWeapons, type Progress } from "@/game/platformer/systems/progression";
 import { WeaponInventory } from "@/game/platformer/systems/weapon-system";
 import type { HudState, LevelId, LevelResult, SceneHost } from "@/game/platformer/types";
@@ -35,7 +35,7 @@ type Props = {
   onResult: (result: LevelResult) => void;
 };
 
-type Talk = Omit<DialogueBoxProps, "onDone"> & { done: () => void; id: number };
+type Talk = Omit<DialogueBoxProps, "onDone" | "name"> & { done: () => void; id: number };
 
 const BUTTON = "min-h-11 rounded-xl px-5 font-extrabold transition-colors";
 
@@ -128,6 +128,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       weapon: (weapon) => callbacks.current.onProgress((value) => ({ ...value, weapon })),
       end: (value) => {
         callbacks.current.onResult(value);
+        if (value.won) window.setTimeout(() => audio.play("unlock"), 700);
         setResult(value);
       },
     };
@@ -217,7 +218,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
         <div className="relative aspect-video w-[min(100cqw,177.77cqh)] [container-type:inline-size]">
           <div ref={containerRef} className="absolute inset-0 touch-none select-none" aria-label={`Arena ${level.name}`} />
-          {hud && <Hud state={hud} onPause={pause} />}
+          {hud && <Hud name={playerName(settings.name)} state={hud} onPause={pause} />}
           {toast && (
             <p role="status" className="pointer-events-none absolute inset-x-0 top-[28%] z-10 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-950/85 px-4 py-2 text-center text-xs font-bold sm:text-sm">
               {toast}
@@ -250,13 +251,13 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
         </div>
       )}
 
-      {talk && <Dialogue key={talk.id} lines={talk.lines} variant={talk.variant} onDone={closeTalk} />}
+      {talk && <Dialogue key={talk.id} name={playerName(settings.name)} lines={talk.lines} variant={talk.variant} onDone={closeTalk} />}
 
       {paused && (
         <div role="dialog" aria-modal="true" aria-label="Permainan dijeda" className="absolute inset-0 z-40 overflow-y-auto bg-slate-950/90 p-4">
           <div className="mx-auto max-w-lg">
             <h2 className="text-center text-2xl font-black">Permainan dijeda</h2>
-            <p className="mt-2 text-center text-xs text-slate-400">A/D bergerak · W/Space lompat · X tembak · C pedang · Shift dash · R Overdrive · Q/E ganti senjata · F JAKIR</p>
+            <p className="mt-2 text-center text-xs text-slate-400">A/D bergerak · W/Space lompat (2x untuk lompatan ganda) · X tembak · C pedang · Shift dash · R Overdrive · Q/E ganti senjata · F JAKIR</p>
             <div className="mt-3 rounded-xl border border-white/10 p-3">
               <SettingsPanel settings={settings} onChange={onSettings} />
             </div>
@@ -294,11 +295,11 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       {result && (
         <div role="dialog" aria-modal="true" aria-label="Hasil permainan" className="absolute inset-0 z-40 overflow-y-auto bg-slate-950/90 p-4 text-center">
           <div className="mx-auto max-w-md py-4">
-            <h2 className={`text-3xl font-black ${result.won ? "text-emerald-300" : "text-sky-300"}`}>{result.won ? "Misi selesai!" : "Ayo coba lagi!"}</h2>
+            <h2 className={`text-3xl font-black ${result.won ? "text-emerald-300" : "text-sky-300"}`}>{result.won ? `Misi selesai, ${playerName(settings.name)}!` : `Ayo coba lagi, ${playerName(settings.name)}!`}</h2>
             <p className="mt-3 font-bold">Skor {result.score} · Kuman {result.germs} · Info {result.knowledge}</p>
             {result.won ? (
               <>
-                <img src={reward.icon} alt="" className="mx-auto mt-4 size-16" />
+                <img src={reward.icon} alt="" className="mx-auto mt-4 size-16 motion-safe:animate-[weapon-get_.8s_cubic-bezier(.2,1.6,.4,1)]" />
                 <p className="mt-2 font-black text-amber-300">Senjata terbuka: {reward.name}</p>
                 <p className="text-sm text-slate-300">{reward.description}</p>
                 <p className="mt-4 text-sm text-slate-300">{LEVEL_END_NOTE[run.level]}</p>

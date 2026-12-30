@@ -33,8 +33,8 @@ export class Player {
   private airDashUsed = false;
   private coyote = 0;
   private buffer = 0;
-  private jumpAge = 0;
-  private jumpCut = true;
+  private airJumped = false;
+  private hovering = false;
   private flight = 0;
   private wasGrounded = true;
   private clock = 0;
@@ -71,7 +71,6 @@ export class Player {
     this.poseTime = tick(this.poseTime);
     this.buffer = tick(this.buffer);
     this.coyote = onGround ? P.coyoteMs : tick(this.coyote);
-    this.jumpAge += delta;
     body.setGravityY(CFG.gravity * ground.gravity);
 
     if (onGround) {
@@ -80,6 +79,8 @@ export class Player {
         this.dust();
       }
       this.airDashUsed = false;
+      this.airJumped = false;
+      this.hovering = false;
       this.flight = 0;
       this.energy = Math.min(P.maxEnergy, this.energy + (P.energyPerSecond * delta) / 1000);
     }
@@ -125,25 +126,30 @@ export class Player {
         this.facing = body.blocked.left ? 1 : -1;
         this.wallLock = P.wallJumpLockMs;
         body.setVelocityX(this.facing * P.wallJumpPush);
+        this.airJumped = false;
         this.jump(P.jumpVelocity);
+      } else if (!this.airJumped) {
+        // Tekan kedua di udara: lompatan ganda.
+        this.airJumped = true;
+        this.jump(P.airJumpVelocity);
+      } else if (this.canHover()) {
+        // Tekan berikutnya menyalakan atau mematikan melayang, tanpa perlu menahan tombol.
+        this.hovering = !this.hovering;
+        this.buffer = 0;
       }
     }
 
-    const held = input.isDown("jump");
-    // Lompatan tinggi bila ditahan, pendek bila dilepas lebih awal.
-    if (!this.jumpCut && !held && this.jumpAge >= P.minJumpMs) {
-      if (body.velocity.y < 0) body.setVelocityY(body.velocity.y * P.jumpCut);
-      this.jumpCut = true;
-    }
-    this.hover(delta, held && !onGround && this.jumpAge > 220);
+    this.hover(delta, this.hovering && !onGround);
+  }
+
+  private canHover(): boolean {
+    return this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0;
   }
 
   private jump(velocity: number): void {
     this.actor.body.setVelocityY(velocity);
     this.buffer = 0;
     this.coyote = 0;
-    this.jumpAge = 0;
-    this.jumpCut = false;
     this.wasGrounded = false;
     audio.play("jump");
     this.dust();
@@ -198,7 +204,7 @@ export class Player {
     this.invulnerable = P.invulnerabilityMs;
     this.hurtTime = 200;
     this.actor.body.setVelocity(this.x < fromX ? -220 : 220, -260);
-    this.jumpCut = true;
+    this.hovering = false;
     audio.play("hurt");
     const flash = this.scene.add.sprite(this.x, this.y, "damage-fx").setDepth(12);
     flash.play("damage-fx").once("animationcomplete", () => flash.destroy());

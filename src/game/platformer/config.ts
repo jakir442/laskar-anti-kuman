@@ -6,8 +6,7 @@ export const PLATFORMER_CONFIG = {
   player: {
     speed: 270,
     jumpVelocity: -620,
-    jumpCut: 0.45,
-    minJumpMs: 80,
+    airJumpVelocity: -560,
     coyoteMs: 100,
     bufferMs: 130,
     wallSlideSpeed: 90,

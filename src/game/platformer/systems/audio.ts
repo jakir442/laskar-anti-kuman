@@ -17,7 +17,7 @@ class AudioManager {
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private source: AudioBufferSourceNode | null = null;
   private track: Track | null = null;
-  private settings: Settings = { music: 0.55, sfx: 0.8, muted: false, buttonSize: 1, calm: false };
+  private settings: Settings = { name: "", music: 0.55, sfx: 0.8, muted: false, buttonSize: 1, calm: false };
   private last = new Map<Sfx, number>();
 
   /** Harus dipanggil dari interaksi pengguna (kebijakan autoplay browser). */

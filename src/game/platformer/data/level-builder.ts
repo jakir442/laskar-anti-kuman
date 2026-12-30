@@ -6,8 +6,8 @@ const G = 480;
 export class LevelBuilder {
   private x = 0;
   private top = 0;
-  private readonly data: Pick<LevelDefinition, "checkpoints" | "platforms" | "movers" | "enemies" | "pickups" | "jets" | "fallers" | "regions" | "blocks" | "nodes" | "triggers"> = {
-    checkpoints: [], platforms: [], movers: [], enemies: [], pickups: [], jets: [], fallers: [], regions: [], blocks: [], nodes: [], triggers: [],
+  private readonly data: Pick<LevelDefinition, "checkpoints" | "platforms" | "movers" | "enemies" | "pickups" | "jets" | "fallers" | "regions" | "blocks" | "nodes" | "sieges" | "triggers"> = {
+    checkpoints: [], platforms: [], movers: [], enemies: [], pickups: [], jets: [], fallers: [], regions: [], blocks: [], nodes: [], sieges: [], triggers: [],
   };
 
   private ground(dx: number, w: number, surface?: Surface): void {
@@ -152,6 +152,7 @@ export class LevelBuilder {
 
   /** Jalur rahasia opsional. Penghalang hanya terbuka oleh senjata tertentu. */
   secret(info: string, needs?: WeaponId[]): this {
+    this.say("secret-found");
     this.ground(0, 896);
     this.ledge(160, 384, 128);
     this.ledge(336, 296, 128);
@@ -164,6 +165,47 @@ export class LevelBuilder {
     this.enemy(600, "small", 440, 150);
     this.top = Math.min(this.top, -60);
     this.x += 896;
+    return this;
+  }
+
+  /** Arena terkunci dengan beberapa gelombang. */
+  siege(...waves: EnemyKind[][]): this {
+    this.ground(0, 1024);
+    this.data.sieges.push({ x: this.x + 32, waves });
+    this.ledge(192, 376, 128);
+    this.ledge(704, 376, 128);
+    this.x += 1024;
+    return this;
+  }
+
+  /** Panjatan: tangga, pijakan bergerak di ketinggian, lalu turun. */
+  climb(enemy: EnemyKind): this {
+    this.ground(0, 192);
+    this.ledge(256, 392, 128);
+    this.ledge(448, 304, 128);
+    this.ledge(640, 216, 128);
+    this.data.movers.push({ x: this.x + 840, y: 216, w: 128, range: 200, speed: 95 });
+    this.ledge(1240, 216, 192);
+    this.enemy(1336, enemy, 176, 70);
+    this.pickup(1336, 120, "energy");
+    this.ledge(1536, 312, 128);
+    this.ground(1728, 256);
+    this.x += 1984;
+    return this;
+  }
+
+  /** Jalur bercabang: bawah penuh musuh, atas berupa lompatan dengan hadiah. */
+  fork(kinds: EnemyKind[], reward: PickupKind = "ultimate"): this {
+    this.ground(0, 1600);
+    this.ledge(256, 384, 128);
+    this.ledge(432, 296, 128);
+    this.ledge(608, 208, 320);
+    this.ledge(1000, 208, 256);
+    this.ledge(1328, 296, 128);
+    this.pickup(1128, 170, reward);
+    this.pickup(760, 170, "health");
+    kinds.forEach((kind, i) => this.enemy(520 + i * 280, kind, 440, 90));
+    this.x += 1600;
     return this;
   }
 
