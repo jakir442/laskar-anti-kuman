@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { PLATFORMER_CONFIG as CFG } from "../config";
 import { WEAPONS } from "../data/weapons";
-import { audio } from "../systems/audio";
+import { dashTrail, shatter } from "../systems/armor-effects";
+import { audio, type Sfx } from "../systems/audio";
 import { formKey } from "../systems/forms";
 import type { InputManager } from "../systems/input";
 import type { WeaponId } from "../types";
@@ -10,6 +11,11 @@ import { createActor, type Actor } from "./actor";
 export type Ground = { conveyor: number; ice: boolean; wind: number; gravity: number };
 
 const P = CFG.player;
+
+/** Gaya gerak dash tiap armor. */
+const DASH_POSE: Partial<Record<WeaponId, string>> = {
+  aero: "guardian-spin", toxic: "guardian-spin", omega: "guardian-spin", titan: "guardian-thrust", cryo: "guardian-thrust",
+};
 
 export class Player {
   readonly actor: Actor;
@@ -35,6 +41,10 @@ export class Player {
   private buffer = 0;
   private airJumped = false;
   private hovering = false;
+  private lungeTime = 0;
+  private trailClock = 0;
+  bursting = false;
+  dead = false;
   private flight = 0;
   private wasGrounded = true;
   private clock = 0;
@@ -69,6 +79,7 @@ export class Player {
     this.wallLock = tick(this.wallLock);
     this.hurtTime = tick(this.hurtTime);
     this.poseTime = tick(this.poseTime);
+    this.lungeTime = tick(this.lungeTime);
     this.buffer = tick(this.buffer);
     this.coyote = onGround ? P.coyoteMs : tick(this.coyote);
     body.setGravityY(CFG.gravity * ground.gravity);
@@ -100,13 +111,22 @@ export class Player {
       this.dashTime = P.dashDuration;
       this.dashCooldown = P.dashCooldown;
       this.airDashUsed = !onGround;
-      audio.play("dash");
-      const fx = this.scene.add.sprite(this.x - this.facing * 30, this.y, "dash-fx").setDepth(9).setFlipX(this.facing < 0);
-      fx.play("dash-fx").once("animationcomplete", () => fx.destroy());
+      audio.play(`d-${this.weapon}` as Sfx);
+      this.poseTime = 0;
+      this.trailClock = 0;
+      if (this.weapon === "blaster") {
+        const fx = this.scene.add.sprite(this.x - this.facing * 30, this.y, "dash-fx").setDepth(9).setFlipX(this.facing < 0);
+        fx.play("dash-fx").once("animationcomplete", () => fx.destroy());
+      }
     }
     if (this.dashTime > 0) {
       body.setVelocity(this.facing * P.dashSpeed, 0);
-      if (this.clock % 60 < delta) this.afterimage();
+      this.trailClock -= delta;
+      if (this.trailClock <= 0) {
+        this.trailClock = 45;
+        this.afterimage();
+        dashTrail(this.scene, this.weapon, this.x, this.y - 6, this.facing);
+      }
       return;
     }
 
@@ -117,6 +137,7 @@ export class Player {
       const grip = ground.ice && onGround ? 0.05 : 1;
       body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, grip));
     }
+    if (this.lungeTime > 0) body.setVelocityX(this.facing * 300);
     if (this.wallSliding) body.setVelocityY(Math.min(body.velocity.y, P.wallSlideSpeed));
 
     if (this.buffer > 0) {
@@ -186,7 +207,23 @@ export class Player {
     this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 220, onComplete: () => ghost.destroy() });
   }
 
-  pose(key: "hero-shoot" | "guardian-slash", ms: number): void {
+  lunge(ms: number): void {
+    if (this.grounded) this.lungeTime = ms;
+  }
+
+  /** Pecah menjadi butiran; badan fisika dimatikan. */
+  explode(): void {
+    this.dead = true;
+    this.bursting = false;
+    this.actor.body.setVelocity(0, 0);
+    this.actor.body.enable = false;
+    this.sprite.setVisible(false);
+    this.gear.clear();
+    shatter(this.scene, this.weapon, this.x, this.y - 6);
+    audio.play("death");
+  }
+
+  pose(key: "hero-shoot" | "guardian-slash" | "guardian-slash2" | "guardian-thrust" | "guardian-spin", ms: number): void {
     this.poseTime = ms;
     this.play(key, false);
   }
@@ -213,7 +250,8 @@ export class Player {
 
   /** Dipanggil setelah langkah fisika agar sprite tidak tertinggal. */
   sync(): void {
-    const slash = this.sprite.texture.key.startsWith("guardian-slash");
+    if (this.dead) return;
+    const slash = this.sprite.frame.width === 144;
     this.sprite.setOrigin(0.5, slash ? 107 / 112 : 91 / 96);
     this.sprite.setPosition(this.actor.x, this.actor.body.bottom);
     this.sprite.setFlipX((this.wallSliding ? -this.facing : this.facing) < 0);
@@ -252,9 +290,15 @@ export class Player {
     const body = this.actor.body;
     this.sprite.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable / 90) % 2 ? 0.45 : 1);
     this.sprite.setTint(this.frozen > 0 ? 0x93c5fd : 0xffffff);
+    // Petir berkedip seolah berpindah tempat saat dash.
+    if (this.dashTime > 0 && this.weapon === "thunder") this.sprite.setAlpha(Math.floor(this.dashTime / 35) % 2 ? 0.1 : 0.8);
     if (this.hurtTime > 0) { this.play("hero-hurt"); return; }
+    if (this.dashTime > 0) { this.play(DASH_POSE[this.weapon] ?? "hero-dash"); return; }
     if (this.poseTime > 0) return;
-    if (this.dashTime > 0) { this.play("hero-dash"); return; }
+    if (this.bursting) {
+      this.play(this.grounded && Math.abs(body.velocity.x) > 40 ? "guardian-runburst" : "guardian-burst");
+      return;
+    }
     if (this.wallSliding) { this.sprite.anims.stop(); this.sprite.setTexture(formKey(this.scene, "guardian-wall", this.weapon)); return; }
     if (!this.grounded) this.play(body.velocity.y < 0 ? "hero-jump" : "hero-fall");
     else this.play(Math.abs(body.velocity.x) > 40 ? "hero-run" : "hero-idle");

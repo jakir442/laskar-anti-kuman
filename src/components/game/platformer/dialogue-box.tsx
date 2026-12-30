@@ -11,8 +11,8 @@ export default function DialogueBox({ name, lines, variant, onDone }: DialogueBo
   const [position, setPosition] = useState({ line: 0, chars: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
   const source = lines[position.line];
-  // Sapaan "Guardian" diganti nama pemain; nama jurus "Guardian Overdrive" tetap.
-  const line = { ...source, text: source.text.replace(/\bGuardian\b(?! Overdrive)/g, () => name) };
+  // {nama} = nama pemain, {NAMA} = nama pemain dalam huruf besar.
+  const line = { ...source, text: source.text.replace(/\{nama\}/g, () => name).replace(/\{NAMA\}/g, () => name.toUpperCase()) };
   const speaker = line.speaker === "guardian" ? { ...SPEAKERS.guardian, name } : SPEAKERS[line.speaker];
   const typing = position.chars < line.text.length;
   const boss = variant === "boss" && line.speaker !== "jakir" && line.speaker !== "guardian";

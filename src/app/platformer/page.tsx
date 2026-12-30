@@ -46,7 +46,7 @@ export default function PlatformerPage() {
           </h1>
 
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 sm:text-base">
-            Jadilah Guardian, bertarung bersama JAKIR, kalahkan sepuluh penjaga wilayah, dan rebut
+            Jadilah pahlawan, bertarung bersama JAKIR, kalahkan sepuluh penjaga wilayah, dan rebut
             senjata baru. Kuman dan bos adalah metafora risiko, bukan gambaran pasien. Ingat, TBC dapat dicegah dan diobati dengan dukungan tenaga kesehatan.
           </p>
         </section>

@@ -4,6 +4,7 @@ import type { WeaponId } from "../types";
 /** Inventaris senjata. Pedang punya tombol sendiri dan selalu tersedia. */
 export class WeaponInventory {
   private cooldowns: Partial<Record<WeaponId, number>> = {};
+  private burstWait = 0;
   readonly owned: WeaponId[];
   active: WeaponId;
 
@@ -27,6 +28,7 @@ export class WeaponInventory {
   }
 
   tick(delta: number): void {
+    this.burstWait = Math.max(0, this.burstWait - delta);
     for (const id of this.owned) this.cooldowns[id] = Math.max(0, (this.cooldowns[id] ?? 0) - delta);
   }
 
@@ -36,5 +38,12 @@ export class WeaponInventory {
     if ((this.cooldowns[id] ?? 0) > 0 || energy < weapon.cost) return null;
     this.cooldowns[id] = weapon.cooldown;
     return weapon.cost;
+  }
+
+  /** Rentetan punya jeda sendiri, supaya jeda panjang sekali tekan tidak menguncinya. */
+  useBurst(id: WeaponId, energy: number, rule: { cooldown: number; cost: number }): number | null {
+    if (this.burstWait > 0 || energy < rule.cost) return null;
+    this.burstWait = rule.cooldown;
+    return rule.cost;
   }
 }
