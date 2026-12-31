@@ -2,6 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
+import Credits from "@/components/game/platformer/credits";
+import { playerName } from "@/game/platformer/systems/settings";
 import SettingsPanel from "@/components/game/platformer/settings-panel";
 import { BOSSES } from "@/game/platformer/data/bosses";
 import { KNOWLEDGE, SPEAKERS } from "@/game/platformer/data/dialogues";
@@ -22,6 +24,7 @@ type Props = {
 
 export default function LevelSelect({ progress, settings, onSettings, onStart, onReset, onWeapon }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const [credits, setCredits] = useState(false);
   const next = progress.checkpoint?.level
     ?? LEVELS.find((level) => !progress.completed.includes(level.id))?.id
     ?? progress.lastLevel
@@ -53,6 +56,11 @@ export default function LevelSelect({ progress, settings, onSettings, onStart, o
           Level selesai {progress.completed.length}/{LEVELS.length} · Total skor terbaik {total} · Kuman diatasi {progress.germs}
         </p>
       </div>
+
+      {progress.completed.includes("core") && (
+        <button type="button" onClick={() => setCredits(true)} className="min-h-11 rounded-xl border border-amber-400 px-5 font-bold text-amber-300">Lihat kredit tamat</button>
+      )}
+      {credits && <Credits name={playerName(settings.name)} onClose={() => setCredits(false)} />}
 
       <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS.map((level) => {

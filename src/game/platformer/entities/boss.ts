@@ -26,6 +26,7 @@ export type BossContext = {
   gravity(scale: number, ms: number): void;
   chill(ms: number): void;
   shake(): void;
+  announce(name: string): void;
 };
 
 const G = CFG.groundY;
@@ -40,6 +41,8 @@ export class Boss {
   time = 0;
   turn = 0;
   private rest = 1200;
+  private ultimateDue = false;
+  private sinceUltimate = 0;
   private hurt = 0;
   decoys: Phaser.GameObjects.Sprite[] = [];
   private timers: Phaser.Time.TimerEvent[] = [];
@@ -87,6 +90,7 @@ export class Boss {
       this.phase += 1;
       this.turn = 0;
       this.rest = 900;
+      this.ultimateDue = true;
       return "phase";
     }
     return "hit";
@@ -111,14 +115,40 @@ export class Boss {
     }
     this.rest -= delta;
     if (this.rest > 0 || this.moving || this.hidden) return;
+    this.sinceUltimate += 1;
+    if (this.phase > 0 && (this.ultimateDue || this.sinceUltimate >= 5)) {
+      this.ultimate();
+      return;
+    }
     const phase = this.def.phases[this.phase];
     const attack = phase.attacks[this.turn % phase.attacks.length];
     this.turn += 1;
     this.sprite.play(this.anim("attack"));
-    audio.play("warn");
+    audio.play(`b-${this.def.id}-atk`);
     const duration = performAttack(this, attack);
     this.later(duration, () => this.sprite.play(this.anim("idle")));
     this.rest = duration + phase.rest;
+  }
+
+  /** Jeda ancang-ancang yang jelas, lalu pola khas dijalankan berurutan. */
+  private ultimate(): void {
+    this.ultimateDue = false;
+    this.sinceUltimate = 0;
+    const charge = 1300;
+    this.context.announce(this.def.ultimate.name);
+    audio.play(`b-${this.def.id}-ult`);
+    this.sprite.play(this.anim("attack"));
+    const aura = this.scene.add.circle(this.sprite.x, this.sprite.y, 130).setStrokeStyle(10, this.def.color).setDepth(7);
+    this.scene.tweens.add({ targets: aura, scale: 0.2, alpha: 0.3, duration: charge, onComplete: () => aura.destroy() });
+    let at = charge;
+    for (const attack of this.def.ultimate.attacks) {
+      this.later(at, () => {
+        if (!this.hidden && !this.moving) performAttack(this, attack);
+      });
+      at += 1700;
+    }
+    this.later(at + 600, () => this.sprite.play(this.anim("idle")));
+    this.rest = at + 1600;
   }
 
   later(ms: number, action: () => void): void {

@@ -5,7 +5,7 @@ import ControlIcon from "@/components/game/platformer/icons";
 import { WEAPONS } from "@/game/platformer/data/weapons";
 import type { HudState } from "@/game/platformer/types";
 
-export default function Hud({ name, state, onPause }: { name: string; state: HudState; onPause: () => void }) {
+export default function Hud({ name, state, onPause, onWheel }: { name: string; state: HudState; onPause: () => void; onWheel: () => void }) {
   const weapon = WEAPONS[state.weapon];
   const ready = state.ultimate >= 100;
   return (
@@ -24,15 +24,22 @@ export default function Hud({ name, state, onPause }: { name: string; state: Hud
           <div className="mt-[.35em] h-[.55em] overflow-hidden rounded-full bg-slate-700" aria-label={`Overdrive ${state.ultimate} persen`}>
             <div className={`h-full bg-amber-500 ${ready ? "motion-safe:animate-pulse" : ""}`} style={{ width: `${state.ultimate}%` }} />
           </div>
-          <div className="mt-[.35em] flex items-center gap-[.5em]">
+          <button type="button" onClick={onWheel} aria-label="Pilih elemen" className="pointer-events-auto mt-[.35em] flex items-center gap-[.5em] rounded-[.5em] text-left">
             <img src={weapon.icon} alt="" className="size-[2.3em]" />
             <span>
               {weapon.name}
               <span className={`block text-[.8em] ${ready ? "text-amber-300" : "text-slate-400"}`}>
-                {ready ? "OVERDRIVE SIAP (R)" : weapon.cost ? `Energi ${weapon.cost}` : "Tanpa biaya"}
+                {ready ? "OVERDRIVE SIAP (R)" : "Ganti ▾ (Tab)"}
               </span>
             </span>
-          </div>
+          </button>
+          {state.buffs.map((buff) => (
+            <div key={buff.id} className="mt-[.3em] flex items-center gap-[.4em] text-[.85em]">
+              <span className="w-[5em] truncate text-sky-300">{buff.label}</span>
+              <span className="h-[.4em] w-[5em] overflow-hidden rounded-full bg-slate-700"><span className="block h-full bg-sky-400" style={{ width: `${buff.left * 100}%` }} /></span>
+            </div>
+          ))}
+          {state.combo > 1 && <p className="mt-[.3em] text-[1.3em] text-amber-300">COMBO x{state.combo}</p>}
         </div>
 
         <div className="min-w-0 max-w-[20em] flex-1 text-center">

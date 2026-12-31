@@ -7,6 +7,8 @@ import type { Run } from "@/components/game/platformer-game";
 import type { DialogueBoxProps } from "@/components/game/platformer/dialogue-box";
 import Hud from "@/components/game/platformer/hud";
 import ControlIcon from "@/components/game/platformer/icons";
+import Credits from "@/components/game/platformer/credits";
+import WeaponWheel from "@/components/game/platformer/weapon-wheel";
 import SettingsPanel from "@/components/game/platformer/settings-panel";
 import { useFullscreen, useMedia } from "@/components/game/platformer/use-media";
 import TouchControls from "@/components/game/platformer/touch-controls";
@@ -21,7 +23,7 @@ import { InputManager } from "@/game/platformer/systems/input";
 import { playerName, type Settings } from "@/game/platformer/systems/settings";
 import { ownedWeapons, type Progress } from "@/game/platformer/systems/progression";
 import { WeaponInventory } from "@/game/platformer/systems/weapon-system";
-import type { HudState, LevelId, LevelResult, SceneHost } from "@/game/platformer/types";
+import type { HudState, LevelId, LevelResult, SceneHost, WeaponId } from "@/game/platformer/types";
 
 type Props = {
   run: Run;
@@ -51,6 +53,8 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
   const [result, setResult] = useState<LevelResult | null>(null);
   const [failed, setFailed] = useState(false);
   const [keepPortrait, setKeepPortrait] = useState(false);
+  const [wheel, setWheel] = useState(false);
+  const [credits, setCredits] = useState(false);
   const portrait = useMedia("(orientation: portrait) and (pointer: coarse)");
   const touch = useMedia("(pointer: coarse)");
   const fullscreen = useFullscreen();
@@ -66,15 +70,15 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
   useEffect(() => input.attach(), [input]);
 
   useEffect(() => {
-    input.setEnabled(!talk && !paused && !result && !rotate);
-  }, [input, talk, paused, result, rotate]);
+    input.setEnabled(!talk && !paused && !result && !rotate && !wheel);
+  }, [input, talk, paused, result, rotate, wheel]);
 
   // Jeda dan panduan rotasi menahan scene; dialog menahannya sendiri dari dalam scene.
   const ready = hud !== null;
   useEffect(() => {
     const game = gameRef.current;
     if (!game || !ready) return;
-    if (paused || rotate) {
+    if (paused || rotate || wheel) {
       if (game.scene.isActive("level")) {
         game.scene.pause("level");
         heldRef.current = true;
@@ -84,7 +88,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       input.clear();
       game.scene.resume("level");
     }
-  }, [paused, rotate, ready, talk, input]);
+  }, [paused, rotate, wheel, ready, talk, input]);
 
   useEffect(() => {
     const parent = containerRef.current;
@@ -122,6 +126,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
         setTalk({ lines, variant, done, id: talks });
       },
       pauseRequest: () => setPaused(true),
+      wheelRequest: () => setWheel(true),
       checkpoint: (level, index) => callbacks.current.onProgress((value) => ({ ...value, checkpoint: { level, index } })),
       knowledge: (id) => callbacks.current.onProgress((value) =>
         value.knowledge.includes(id) ? value : { ...value, knowledge: [...value.knowledge, id] }),
@@ -129,6 +134,8 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       end: (value) => {
         callbacks.current.onResult(value);
         if (value.won) window.setTimeout(() => audio.play("unlock"), 700);
+        // Menamatkan level terakhir langsung memutar kredit.
+        if (value.won && value.level === "core") window.setTimeout(() => setCredits(true), 1200);
         setResult(value);
       },
     };
@@ -203,6 +210,16 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
     };
   }, [paused, pause, resume]);
 
+  const pick = useCallback((id: WeaponId) => {
+    weapons.select(id);
+    onProgress((value) => ({ ...value, weapon: id }));
+    setHud((value) => (value ? { ...value, weapon: id } : value));
+    audio.play("select");
+    input.clear();
+    setWheel(false);
+  }, [weapons, onProgress, input]);
+  const closeWheel = useCallback(() => setWheel(false), []);
+
   const closeTalk = useCallback(() => {
     if (!talk) return;
     setTalk(null);
@@ -218,7 +235,7 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
       <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
         <div className="relative aspect-video w-[min(100cqw,177.77cqh)] [container-type:inline-size]">
           <div ref={containerRef} className="absolute inset-0 touch-none select-none" aria-label={`Arena ${level.name}`} />
-          {hud && <Hud name={playerName(settings.name)} state={hud} onPause={pause} />}
+          {hud && <Hud name={playerName(settings.name)} state={hud} onPause={pause} onWheel={() => { if (!talk && !result && !paused) setWheel(true); }} />}
           {toast && (
             <p role="status" className="pointer-events-none absolute inset-x-0 top-[28%] z-10 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-950/85 px-4 py-2 text-center text-xs font-bold sm:text-sm">
               {toast}
@@ -250,6 +267,9 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
           <button type="button" onClick={onExit} className={`${BUTTON} border border-white/20`}>Kembali ke menu</button>
         </div>
       )}
+
+      {wheel && <WeaponWheel owned={weapons.owned} active={weapons.active} onPick={pick} onClose={closeWheel} />}
+      {credits && <Credits name={playerName(settings.name)} onClose={() => setCredits(false)} />}
 
       {talk && <Dialogue key={talk.id} name={playerName(settings.name)} lines={talk.lines} variant={talk.variant} onDone={closeTalk} />}
 
@@ -297,6 +317,8 @@ export default function GameStage({ run, progress, dialogue: Dialogue, settings,
           <div className="mx-auto max-w-md py-4">
             <h2 className={`text-3xl font-black ${result.won ? "text-emerald-300" : "text-sky-300"}`}>{result.won ? `Misi selesai, ${playerName(settings.name)}!` : `Ayo coba lagi, ${playerName(settings.name)}!`}</h2>
             <p className="mt-3 font-bold">Skor {result.score} · Kuman {result.germs} · Info {result.knowledge}</p>
+            <p className="mt-1 text-sm text-amber-300">Peringkat {result.rank} · Combo terbaik {result.combo}</p>
+            {result.won && !nextLevel && <button type="button" onClick={() => setCredits(true)} className={`${BUTTON} mt-3 bg-amber-400 text-slate-950`}>Lihat kredit</button>}
             {result.won ? (
               <>
                 <img src={reward.icon} alt="" className="mx-auto mt-4 size-16 motion-safe:animate-[weapon-get_.8s_cubic-bezier(.2,1.6,.4,1)]" />

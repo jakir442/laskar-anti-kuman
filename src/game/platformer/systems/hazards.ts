@@ -9,7 +9,7 @@ const G = CFG.groundY;
 const THEME_INDEX = ["home", "district", "clinic", "foundry", "cryo", "power", "mine", "waste", "orbital", "core"];
 const JET_COLOR: Record<JetStyle, number> = { fire: 0xf97316, electric: 0xfde047, laser: 0xef4444, spike: 0xcbd5e1, gas: 0x84cc16 };
 
-type Solid = { rect: Phaser.GameObjects.Rectangle; data: PlatformData; tiles: Phaser.GameObjects.Image[]; surface: Surface; timer: number; gone: boolean };
+type Solid = { rect: Phaser.GameObjects.Rectangle; data: PlatformData; tiles: Phaser.GameObjects.Image[]; surface: Surface; timer: number; gone: boolean; near: boolean };
 type Mover = { rect: Actor; view: Phaser.GameObjects.Container; min: number; max: number; speed: number };
 type Zone = { x: number; y: number; w: number; h: number; warn: number; active: number; style: JetStyle | null };
 type Faller = { data: FallerData; view: Phaser.GameObjects.Image; timer: number; speed: number };
@@ -28,12 +28,16 @@ export class World {
   private readonly paint: Phaser.GameObjects.Graphics;
   private clock = 0;
   private readonly frameBase: number;
+  private readonly slopes: LevelDefinition["slopes"];
+  private culledAt = Number.NaN;
   private windBoost = { speed: 0, time: 0 };
   private gravityBoost = { scale: 1, time: 0 };
 
   constructor(private scene: Phaser.Scene, private level: LevelDefinition) {
     this.frameBase = THEME_INDEX.indexOf(level.theme) * 6;
     this.paint = scene.add.graphics().setDepth(7);
+    this.slopes = level.slopes;
+    this.buildSlopes();
     for (const data of level.platforms) this.build(data);
     for (const data of level.movers) this.buildMover(data.x, data.y, data.w, data.range, data.speed);
     for (const data of level.fallers) {
@@ -80,7 +84,17 @@ export class World {
     const tint = surface === "ice" ? 0xbfe9ff : surface === "crumble" ? 0xd6a06a : surface === "blink" ? 0x67e8f9 : null;
     if (tint !== null) tiles.forEach((tile) => tile.setTint(tint));
     const rect = this.solid(x, y, w, height, kind === "ledge");
-    this.platforms.push({ rect, data, tiles, surface, timer: 0, gone: false });
+    if (surface === "climb") {
+      const grips = this.scene.add.graphics().setDepth(3);
+      for (let dy = 18; y + dy < G - 8; dy += 30) {
+        grips.fillStyle(0xfde047, 1).fillRect(x + 2, y + dy, 18, 7).lineStyle(2, 0x0f172a, 1).strokeRect(x + 2, y + dy, 18, 7);
+      }
+      this.scene.add.text(x - 6, y - 26, "PANJAT ▲", { fontSize: "13px", fontStyle: "bold", color: "#ffffff", stroke: "#0f172a", strokeThickness: 4 }).setDepth(3);
+    }
+    // Lantai jauh dari layar tidak digambar; level panjang berisi ribuan ubin.
+    tiles.forEach((tile) => tile.setVisible(false));
+    this.platforms.push({ rect, data, tiles, surface, timer: 0, gone: false, near: false });
+    this.culledAt = Number.NaN;
   }
 
   private buildMover(x: number, y: number, w: number, range: number, speed: number): void {
@@ -98,6 +112,49 @@ export class World {
     const tiles: Phaser.GameObjects.Image[] = [];
     for (let dy = 0; dy < data.h; dy += 32) tiles.push(this.tile(data.x, data.y + dy, isSwitch ? 5 : 4));
     this.blocks.push({ data, tiles, rect: this.solid(data.x, data.y, data.w, data.h, false) });
+  }
+
+  private buildSlopes(): void {
+    const fill = [0x92603a, 0x475569, 0x64748b, 0x57342a, 0x3b6ea8, 0x33334d, 0x4a382a, 0x34452b, 0x252850, 0x2a1218];
+    const edge = [0x10b981, 0xcbd5e1, 0x14b8a6, 0xf97316, 0xe0f2fe, 0xfde047, 0xd6a15f, 0xa3e635, 0xa5b4fc, 0xef4444];
+    const theme = this.frameBase / 6;
+    const g = this.scene.add.graphics().setDepth(2);
+    for (const s of this.slopes) {
+      // Sisi datar kecil di ujung atas agar sambungan ke dataran tinggi mulus.
+      const up = s.y1 < s.y0;
+      const a = s.x + (up ? 0 : 24);
+      const b = s.x + s.w - (up ? 24 : 0);
+      const points = [new Phaser.Math.Vector2(s.x, G), new Phaser.Math.Vector2(s.x, s.y0), new Phaser.Math.Vector2(a, s.y0),
+        new Phaser.Math.Vector2(b, s.y1), new Phaser.Math.Vector2(s.x + s.w, s.y1), new Phaser.Math.Vector2(s.x + s.w, G)];
+      g.fillStyle(fill[theme], 1).fillPoints(points, true);
+      g.lineStyle(9, edge[theme], 1).strokePoints(points.slice(1, 5));
+      g.lineStyle(2, 0x0f172a, 1).strokePoints(points.slice(1, 5).map((p) => new Phaser.Math.Vector2(p.x, p.y - 5)));
+    }
+  }
+
+  /** Tinggi permukaan miring di x, atau null bila tidak ada. */
+  slopeY(x: number): number | null {
+    for (const s of this.slopes) {
+      if (x < s.x || x > s.x + s.w) continue;
+      const up = s.y1 < s.y0;
+      const a = s.x + (up ? 0 : 24);
+      const t = Phaser.Math.Clamp((x - a) / (s.w - 24), 0, 1);
+      return s.y0 + (s.y1 - s.y0) * t;
+    }
+    return null;
+  }
+
+  /** True bila pemain menempel pada tembok panjat di sisi arah geraknya. */
+  climbable(player: Player, direction: number): boolean {
+    const body = player.actor.body;
+    if (direction === 0) return false;
+    return this.platforms.some((item) => {
+      if (item.surface !== "climb") return false;
+      const left = item.data.x;
+      const right = item.data.x + item.data.w;
+      const edge = direction > 0 ? Math.abs(body.right - left) : Math.abs(body.left - right);
+      return edge < 4 && body.bottom > item.data.y + 2 && body.top < item.data.y + (item.data.h ?? 600);
+    });
   }
 
   private decorate(x: number, w: number, wind?: number, gravity?: number): void {
@@ -195,7 +252,7 @@ export class World {
   private setSolid(item: Solid, gone: boolean): void {
     item.gone = gone;
     (item.rect.body as Phaser.Physics.Arcade.StaticBody).enable = !gone;
-    item.tiles.forEach((tile) => tile.setVisible(!gone));
+    item.tiles.forEach((tile) => tile.setVisible(!gone && item.near));
   }
 
   private strikePlayer(player: Player, x: number, y: number, w: number, h: number, damage: number): void {
@@ -204,8 +261,24 @@ export class World {
     }
   }
 
+  /** Perbarui ubin yang terlihat hanya saat kamera sudah bergeser cukup jauh. */
+  private cull(left: number, width: number): void {
+    const step = Math.floor(left / 256);
+    if (step === this.culledAt) return;
+    this.culledAt = step;
+    const from = step * 256 - 512;
+    const to = step * 256 + width + 768;
+    for (const item of this.platforms) {
+      const near = item.data.x + item.data.w > from && item.data.x < to;
+      if (!near && !item.near) continue;
+      item.near = near;
+      for (const tile of item.tiles) tile.setVisible(near && !item.gone && tile.x > from - 32 && tile.x < to);
+    }
+  }
+
   update(delta: number, player: Player): void {
     this.clock += delta;
+    this.cull(this.scene.cameras.main.worldView.x, CFG.width);
     this.windBoost.time -= delta;
     this.gravityBoost.time -= delta;
     const g = this.paint;
