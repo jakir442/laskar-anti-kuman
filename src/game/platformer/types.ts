@@ -26,6 +26,8 @@ export type BossAttack =
 
 export type BossPhase = { below: number; attacks: BossAttack[]; rest: number };
 
+export type BossUltimate = { name: string; attacks: BossAttack[] };
+
 export type BossDefinition = {
   id: BossId;
   name: string;
@@ -36,17 +38,24 @@ export type BossDefinition = {
   weakness: WeaponId;
   reward: WeaponId;
   phases: BossPhase[];
+  ultimate: BossUltimate;
 };
 
 export type ThemeId =
   | "home" | "district" | "clinic" | "foundry" | "cryo"
   | "power" | "mine" | "waste" | "orbital" | "core";
 
-export type Surface = "normal" | "ice" | "conveyor-left" | "conveyor-right" | "crumble" | "blink";
+export type AllyId = "sekar" | "badak" | "elang" | "kancil";
+export type PuzzleKind = "order" | "memory" | "lamps" | "riddle";
+export type PuzzleData = { x: number; kind: PuzzleKind };
+/** Permukaan miring dari (x, y0) ke (x + w, y1). */
+export type SlopeData = { x: number; w: number; y0: number; y1: number };
+export type Buff = { id: string; label: string; left: number };
+export type Surface = "normal" | "climb" | "ice" | "conveyor-left" | "conveyor-right" | "crumble" | "blink";
 export type PlatformData = { x: number; y: number; w: number; h?: number; kind: "ground" | "ledge" | "wall"; surface?: Surface; offset?: number };
 export type MoverData = { x: number; y: number; w: number; range: number; speed: number };
 export type EnemyData = { x: number; y: number; kind: EnemyKind; range: number };
-export type PickupKind = "health" | "energy" | "shield" | "knowledge" | "ultimate";
+export type PickupKind = "health" | "energy" | "shield" | "knowledge" | "ultimate" | "giant" | "spirit" | "speed" | "magnet" | "chest" | "ally";
 export type PickupData = { x: number; y: number; kind: PickupKind; info?: string };
 export type JetStyle = "fire" | "electric" | "laser" | "spike" | "gas";
 /** Bahaya berkala: peringatan dulu, lalu aktif. */
@@ -80,6 +89,8 @@ export type LevelDefinition = {
   blocks: BlockData[];
   nodes: NodeData[];
   sieges: SiegeData[];
+  puzzles: PuzzleData[];
+  slopes: SlopeData[];
   triggers: TriggerData[];
 };
 
@@ -89,6 +100,8 @@ export type HudState = {
   energy: number;
   maxEnergy: number;
   ultimate: number;
+  combo: number;
+  buffs: Buff[];
   weapon: WeaponId;
   owned: WeaponId[];
   score: number;
@@ -108,6 +121,8 @@ export type LevelResult = {
   knowledge: number;
   germs: number;
   checkpoint: number;
+  rank: "S" | "A" | "B";
+  combo: number;
 };
 
 export type SceneHost = {
@@ -118,5 +133,6 @@ export type SceneHost = {
   knowledge(id: string): void;
   weapon(id: WeaponId): void;
   pauseRequest(): void;
+  wheelRequest(): void;
   end(result: LevelResult): void;
 };

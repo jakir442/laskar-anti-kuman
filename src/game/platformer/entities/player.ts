@@ -44,6 +44,11 @@ export class Player {
   private lungeTime = 0;
   private trailClock = 0;
   bursting = false;
+  onSlope = false;
+  climbing = false;
+  giant = 0;
+  spirit = 0;
+  speed = 0;
   dead = false;
   private flight = 0;
   private wasGrounded = true;
@@ -59,13 +64,27 @@ export class Player {
 
   get x(): number { return this.actor.x; }
   get y(): number { return this.actor.y; }
-  get grounded(): boolean { return this.actor.body.blocked.down || this.actor.body.touching.down; }
+  get grounded(): boolean { return this.onSlope || this.actor.body.blocked.down || this.actor.body.touching.down; }
+
+  /** Menempelkan kaki ke permukaan miring; dipanggil tiap langkah sebelum input diolah. */
+  follow(surface: number | null): void {
+    const body = this.actor.body;
+    const was = this.onSlope;
+    this.onSlope = false;
+    if (surface === null || body.velocity.y < -40) return;
+    // Saat menuruni, tetap menempel selama jaraknya kecil.
+    if (body.bottom >= surface - (was ? 22 : 4)) {
+      body.position.y = surface - body.height;
+      body.velocity.y = 0;
+      this.onSlope = true;
+    }
+  }
 
   private play(key: string, ignore = true): void {
     this.sprite.play(formKey(this.scene, key, this.weapon), ignore);
   }
 
-  update(delta: number, input: InputManager, ground: Ground): void {
+  update(delta: number, input: InputManager, ground: Ground, climb: (direction: number) => boolean): void {
     const body = this.actor.body;
     const onGround = this.grounded;
     const tick = (value: number) => Math.max(0, value - delta);
@@ -74,6 +93,9 @@ export class Player {
     this.shield = tick(this.shield);
     this.omega = tick(this.omega);
     this.frozen = tick(this.frozen);
+    this.giant = tick(this.giant);
+    this.spirit = tick(this.spirit);
+    this.speed = tick(this.speed);
     this.dashTime = tick(this.dashTime);
     this.dashCooldown = tick(this.dashCooldown);
     this.wallLock = tick(this.wallLock);
@@ -104,7 +126,16 @@ export class Player {
     if (this.hurtTime > 0) return;
 
     if (direction !== 0 && this.wallLock <= 0 && this.dashTime <= 0) this.facing = direction > 0 ? 1 : -1;
-    this.wallSliding = !onGround && body.velocity.y > 0 &&
+    // Tembok panjat: tahan arah ke tembok untuk memanjat.
+    const wasClimbing = this.climbing;
+    this.climbing = climb(direction) && this.dashTime <= 0;
+    if (this.climbing) {
+      body.setVelocityY(-210);
+      this.airJumped = false;
+    } else if (wasClimbing && direction !== 0 && body.velocity.y < 0) {
+      body.setVelocityY(-300);
+    }
+    this.wallSliding = !this.climbing && !onGround && body.velocity.y > 0 &&
       ((direction < 0 && body.blocked.left) || (direction > 0 && body.blocked.right));
 
     if (dash && this.dashCooldown <= 0 && !this.airDashUsed) {
@@ -132,7 +163,7 @@ export class Player {
 
     if (this.wallLock <= 0) {
       const slow = this.frozen > 0 ? 0.45 : 1;
-      const target = direction * P.speed * slow + ground.conveyor + ground.wind;
+      const target = direction * P.speed * slow * (this.speed > 0 ? 1.45 : 1) + ground.conveyor + ground.wind;
       // Di es, kecepatan berubah perlahan.
       const grip = ground.ice && onGround ? 0.05 : 1;
       body.setVelocityX(Phaser.Math.Linear(body.velocity.x, target, grip));
@@ -160,11 +191,12 @@ export class Player {
       }
     }
 
-    this.hover(delta, this.hovering && !onGround);
+    if (this.spirit > 0 && !onGround) this.airJumped = false;
+    this.hover(delta, (this.hovering || (this.spirit > 0 && input.isDown("jump"))) && !onGround);
   }
 
   private canHover(): boolean {
-    return this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0;
+    return this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0 || this.spirit > 0;
   }
 
   private jump(velocity: number): void {
@@ -178,11 +210,12 @@ export class Player {
 
   private hover(delta: number, wants: boolean): void {
     const body = this.actor.body;
-    const wings = this.weapon === "nebula" || this.omega > 0;
+    const wings = this.weapon === "nebula" || this.omega > 0 || this.spirit > 0;
     const glide = this.weapon === "aero";
     if (!wants || (!wings && !glide) || body.velocity.y < -240) return;
-    const rate = this.omega > 0 ? 0 : wings ? 10 : 7;
-    if (this.flight >= 2400 || this.energy < (rate * delta) / 1000) return;
+    const free = this.omega > 0 || this.spirit > 0;
+    const rate = free ? 0 : wings ? 10 : 7;
+    if ((!free && this.flight >= 2400) || this.energy < (rate * delta) / 1000) return;
     this.flight += delta;
     this.energy -= (rate * delta) / 1000;
     this.flying = true;
@@ -223,7 +256,7 @@ export class Player {
     audio.play("death");
   }
 
-  pose(key: "hero-shoot" | "guardian-slash" | "guardian-slash2" | "guardian-thrust" | "guardian-spin", ms: number): void {
+  pose(key: string, ms: number): void {
     this.poseTime = ms;
     this.play(key, false);
   }
@@ -234,9 +267,9 @@ export class Player {
   }
 
   damage(amount: number, fromX: number): boolean {
-    if (this.invulnerable > 0 || this.dashTime > 0 || this.hp <= 0) return false;
+    if (this.invulnerable > 0 || this.dashTime > 0 || this.hp <= 0 || this.spirit > 0) return false;
     // Mode pertahanan mengurangi separuh, dibulatkan ke atas.
-    const real = this.shield > 0 || this.omega > 0 ? Math.ceil(amount / 2) : amount;
+    const real = this.shield > 0 || this.omega > 0 || this.giant > 0 ? Math.ceil(amount / 2) : amount;
     this.hp = Math.max(0, this.hp - real);
     this.invulnerable = P.invulnerabilityMs;
     this.hurtTime = 200;
@@ -254,6 +287,8 @@ export class Player {
     const slash = this.sprite.frame.width === 144;
     this.sprite.setOrigin(0.5, slash ? 107 / 112 : 91 / 96);
     this.sprite.setPosition(this.actor.x, this.actor.body.bottom);
+    // Ukuran raksasa hanya tampilan, agar badan fisika tidak tersangkut.
+    this.sprite.setScale(Phaser.Math.Linear(this.sprite.scaleX, this.giant > 0 ? 1.65 : 1, 0.15));
     this.sprite.setFlipX((this.wallSliding ? -this.facing : this.facing) < 0);
     this.drawGear();
   }
@@ -265,7 +300,7 @@ export class Player {
     const y = this.actor.y;
     const color = this.omega > 0 ? 0xef4444 : WEAPONS[this.weapon].color;
     g.clear();
-    if (this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0) {
+    if (this.weapon === "aero" || this.weapon === "nebula" || this.omega > 0 || this.spirit > 0) {
       const flap = Math.sin(this.clock / (this.flying ? 60 : 220)) * (this.flying ? 12 : 4);
       const back = -this.facing;
       g.fillStyle(color, this.flying ? 0.95 : 0.75).lineStyle(2, 0x0f172a, 1);
@@ -289,7 +324,8 @@ export class Player {
   animate(): void {
     const body = this.actor.body;
     this.sprite.setAlpha(this.invulnerable > 0 && Math.floor(this.invulnerable / 90) % 2 ? 0.45 : 1);
-    this.sprite.setTint(this.frozen > 0 ? 0x93c5fd : 0xffffff);
+    this.sprite.setTint(this.frozen > 0 ? 0x93c5fd : this.spirit > 0 ? 0xddd6fe : this.speed > 0 ? 0xbae6fd : 0xffffff);
+    if (this.spirit > 0) this.sprite.setAlpha(0.65);
     // Petir berkedip seolah berpindah tempat saat dash.
     if (this.dashTime > 0 && this.weapon === "thunder") this.sprite.setAlpha(Math.floor(this.dashTime / 35) % 2 ? 0.1 : 0.8);
     if (this.hurtTime > 0) { this.play("hero-hurt"); return; }
@@ -299,6 +335,7 @@ export class Player {
       this.play(this.grounded && Math.abs(body.velocity.x) > 40 ? "guardian-runburst" : "guardian-burst");
       return;
     }
+    if (this.climbing) { this.play("hero-run"); return; }
     if (this.wallSliding) { this.sprite.anims.stop(); this.sprite.setTexture(formKey(this.scene, "guardian-wall", this.weapon)); return; }
     if (!this.grounded) this.play(body.velocity.y < 0 ? "hero-jump" : "hero-fall");
     else this.play(Math.abs(body.velocity.x) > 40 ? "hero-run" : "hero-idle");

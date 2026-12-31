@@ -20,6 +20,9 @@ const SHEETS: Sheet[] = [
   sheet("guardian-slash2", `${NEW}guardian-slash2.png`, 4, 18, 0, 144, 112),
   sheet("guardian-thrust", `${NEW}guardian-thrust.png`, 4, 18, 0, 144, 112),
   sheet("guardian-spin", `${NEW}guardian-spin.png`, 4, 20, 0, 144, 112),
+  sheet("guardian-smash", `${NEW}guardian-smash.png`, 4, 16, 0, 144, 112),
+  sheet("guardian-flurry", `${NEW}guardian-flurry.png`, 4, 16, 0, 144, 112),
+  ...["sekar", "badak", "elang", "kancil"].map((id) => sheet(`ally-${id}`, `${NEW}ally-${id}.png`, 4, 8)),
   sheet("guardian-burst", `${NEW}guardian-burst.png`, 4, 18),
   sheet("guardian-runburst", `${NEW}guardian-runburst.png`, 8, 14),
   sheet("guardian-wall", `${NEW}guardian-wall.png`, 1, 0),
@@ -58,6 +61,8 @@ const IMAGES: [string, string][] = [
   ...THEMES.map((theme): [string, string] => [`bg-${theme}`, `${NEW}bg-${theme}.png`]),
   ...["shot-pulse", "shot-enemy", "shot-gust", "shot-orb", "shot-shard", "shot-star", "faller-ice", "faller-rock", "cryo-node", "pickup-ultimate"]
     .map((name): [string, string] => [name, `${NEW}${name}.png`]),
+  ...["giant", "spirit", "speed", "magnet", "chest"].map((name): [string, string] => [`pickup-${name}`, `${NEW}item-${name}.png`]),
+  ...["sekar", "badak", "elang", "kancil"].map((id): [string, string] => [`pickup-${id}`, `${NEW}ally-${id}-icon.png`]),
   ["pickup-health", `${BASE}items/health.png`],
   ["pickup-energy", `${BASE}items/energy.png`],
   ["pickup-shield", `${BASE}items/shield.png`],

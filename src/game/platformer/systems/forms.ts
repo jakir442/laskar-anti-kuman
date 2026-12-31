@@ -21,7 +21,8 @@ export function formKey(scene: Phaser.Scene, key: string, weapon: WeaponId): str
     if (data[i + 3] === 0) continue;
     const hsv = Phaser.Display.Color.RGBToHSV(data[i], data[i + 1], data[i + 2]);
     // Hanya rona mint/teal; kulit, syal, dan garis tepi tetap.
-    if (hsv.s > 0.3 && hsv.h > 0.38 && hsv.h < 0.49) {
+    const blade = key.startsWith("guardian-") && hsv.h > 0.53 && hsv.h < 0.58 && hsv.s > 0.15 && hsv.s < 0.62 && hsv.v > 0.9;
+    if ((hsv.s > 0.3 && hsv.h > 0.38 && hsv.h < 0.49) || blade) {
       const next = Phaser.Display.Color.HSVToRGB(targetHue, hsv.s, Math.min(1, hsv.v * 1.08)) as Phaser.Types.Display.ColorObject;
       data[i] = next.r;
       data[i + 1] = next.g;

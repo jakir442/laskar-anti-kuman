@@ -1,13 +1,14 @@
-import type { EnemyKind, JetStyle, LevelDefinition, PickupKind, Surface, WeaponId } from "../types";
+import type { AllyId, PuzzleKind, EnemyKind, JetStyle, LevelDefinition, PickupKind, Surface, WeaponId } from "../types";
 
 const G = 480;
+const CFG_BOTTOM = 640;
 
 /** Merangkai level dari bagian-bagian yang semuanya bisa dilewati dengan kemampuan dasar. */
 export class LevelBuilder {
   private x = 0;
   private top = 0;
-  private readonly data: Pick<LevelDefinition, "checkpoints" | "platforms" | "movers" | "enemies" | "pickups" | "jets" | "fallers" | "regions" | "blocks" | "nodes" | "sieges" | "triggers"> = {
-    checkpoints: [], platforms: [], movers: [], enemies: [], pickups: [], jets: [], fallers: [], regions: [], blocks: [], nodes: [], sieges: [], triggers: [],
+  private readonly data: Pick<LevelDefinition, "checkpoints" | "platforms" | "movers" | "enemies" | "pickups" | "jets" | "fallers" | "regions" | "blocks" | "nodes" | "sieges" | "puzzles" | "slopes" | "triggers"> = {
+    checkpoints: [], platforms: [], movers: [], enemies: [], pickups: [], jets: [], fallers: [], regions: [], blocks: [], nodes: [], sieges: [], puzzles: [], slopes: [], triggers: [],
   };
 
   private ground(dx: number, w: number, surface?: Surface): void {
@@ -206,6 +207,56 @@ export class LevelBuilder {
     this.pickup(760, 170, "health");
     kinds.forEach((kind, i) => this.enemy(520 + i * 280, kind, 440, 90));
     this.x += 1600;
+    return this;
+  }
+
+  /** Bukit: tanjakan, dataran tinggi berisi musuh, lalu turunan. */
+  hills(kind: EnemyKind = "small"): this {
+    this.ground(0, 1600);
+    const slope = (dx: number, w: number, y0: number, y1: number) => this.data.slopes.push({ x: this.x + dx, w, y0, y1 });
+    slope(160, 320, G, 360);
+    this.data.platforms.push({ x: this.x + 480, y: 360, w: 192, kind: "ground" });
+    slope(672, 256, 360, 264);
+    this.data.platforms.push({ x: this.x + 928, y: 264, w: 224, kind: "ground" });
+    slope(1152, 320, 264, G);
+    this.enemy(576, kind, 320, 50);
+    this.enemy(1040, kind, 224, 60);
+    this.pickup(1040, 180, "energy");
+    this.x += 1600;
+    return this;
+  }
+
+  /** Tebing: dipanjat, dilintasi di atas, lalu melompat turun. */
+  cliff(high = false): this {
+    const top = high ? 64 : 192;
+    this.ground(0, 384);
+    this.data.platforms.push({ x: this.x + 384, y: top, w: 640, h: CFG_BOTTOM - top, kind: "ground", surface: "climb" });
+    this.enemy(820, "turret", top - 40, 10);
+    this.pickup(640, top - 40, high ? "ultimate" : "health");
+    this.ledge(1120, Math.min(G - 110, top + 130), 128);
+    this.ground(1024, 512);
+    this.top = Math.min(this.top, top - 260);
+    this.x += 1536;
+    return this;
+  }
+
+  /** Ruang teka-teki berpintu. */
+  puzzle(kind: PuzzleKind): this {
+    this.say(`puzzle-${kind}`);
+    this.ground(0, 1024);
+    this.data.puzzles.push({ x: this.x + 32, kind });
+    this.x += 1024;
+    return this;
+  }
+
+  /** Persinggahan hadiah: peti, barang istimewa, dan pendamping. */
+  bonus(item: PickupKind, ally?: AllyId): this {
+    this.ground(0, 768);
+    this.ledge(320, 376, 160);
+    this.pickup(220, 440, item);
+    this.pickup(400, 340, "chest");
+    if (ally) this.pickup(580, 440, "ally", ally);
+    this.x += 768;
     return this;
   }
 

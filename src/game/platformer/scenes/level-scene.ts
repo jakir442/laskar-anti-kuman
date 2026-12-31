@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { ALLIES, Ally } from "../systems/allies";
+import { Puzzle } from "../systems/puzzles";
 import { preloadAssets, registerAnimations } from "../assets";
 import { PLATFORMER_CONFIG as CFG } from "../config";
 import { BOSSES } from "../data/bosses";
@@ -8,13 +10,13 @@ import { Boss, type BossContext } from "../entities/boss";
 import { Enemy } from "../entities/enemy";
 import { Jakir } from "../entities/jakir";
 import { Player } from "../entities/player";
-import { audio, type Track } from "../systems/audio";
+import { audio } from "../systems/audio";
 import { Combat } from "../systems/combat";
 import { World } from "../systems/hazards";
 import type { InputManager } from "../systems/input";
 import { guardianOverdrive } from "../systems/ultimate";
 import type { WeaponInventory } from "../systems/weapon-system";
-import type { SiegeData, DialogueLine, DialogueStyle, EnemyData, LevelDefinition, PickupData, SceneHost } from "../types";
+import type { AllyId, Buff, PickupKind, PuzzleData, SiegeData, DialogueLine, DialogueStyle, EnemyData, LevelDefinition, PickupData, SceneHost } from "../types";
 
 export type LevelSceneData = {
   level: LevelDefinition;
@@ -55,6 +57,14 @@ export default class LevelScene extends Phaser.Scene {
   private siege: { data: SiegeData; wave: number; foes: Enemy[]; pending: boolean; open: (() => void)[] } | null = null;
   private cleared = new Set<SiegeData>();
   private floor = 0;
+  private ally!: Ally;
+  private puzzles: Puzzle[] = [];
+  private room: Puzzle | null = null;
+  private combo = 0;
+  private bestCombo = 0;
+  private comboTime = 0;
+  private magnet = 0;
+  private stomp = 0;
   private gate!: Phaser.GameObjects.Sprite;
 
   constructor() {
@@ -80,6 +90,13 @@ export default class LevelScene extends Phaser.Scene {
     this.over = false;
     this.siege = null;
     this.cleared = new Set();
+    this.puzzles = [];
+    this.room = null;
+    this.combo = 0;
+    this.bestCombo = 0;
+    this.comboTime = 0;
+    this.magnet = 0;
+    this.stomp = 0;
     this.reached = Math.min(data.checkpoint, data.level.checkpoints.length);
     this.safe = { x: this.reached ? data.level.checkpoints[this.reached - 1] : 100, y: G };
   }
@@ -98,8 +115,8 @@ export default class LevelScene extends Phaser.Scene {
 
     this.world = new World(this, level);
     for (const data of level.pickups) {
-      const texture = data.kind === "ultimate" ? "pickup-ultimate" : `pickup-${data.kind}`;
-      const view = this.add.image(data.x, data.y, texture).setDisplaySize(40, 40).setDepth(5);
+      const texture = data.kind === "ally" ? `pickup-${data.info}` : `pickup-${data.kind}`;
+      const view = this.add.image(data.x, data.y, texture).setDisplaySize(data.kind === "chest" ? 52 : 42, data.kind === "chest" ? 46 : 42).setDepth(5);
       this.tweens.add({ targets: view, y: data.y - 7, yoyo: true, repeat: -1, duration: 700, ease: "Sine.easeInOut" });
       this.pickups.push({ view, data });
     }
@@ -120,7 +137,33 @@ export default class LevelScene extends Phaser.Scene {
       bossResult: (result) => this.bossResult(result),
       killed: (enemy) => this.killed(enemy),
       toast: (message) => this.cfg.host.toast(message),
+      strikeWorld: (box) => this.puzzles.some((puzzle) => puzzle.strike(box)),
     });
+    this.ally = new Ally(this, {
+      player: this.player,
+      enemies: () => this.enemies,
+      strike: (box, damage) => {
+        for (const enemy of this.enemies) {
+          if (enemy.alive && Phaser.Geom.Intersects.RectangleToRectangle(box, enemy.actor.getBounds())) this.combat.damageEnemy(enemy, damage);
+        }
+        this.combat.damageBoss(box, damage, "special", false);
+      },
+      block: (box) => this.combat.blockShots(box),
+      pull: (x, y, radius) => this.pull(x, y, radius),
+    });
+    for (const data of level.puzzles) {
+      if (data.x < this.safe.x) continue;
+      const open = this.world.gate(data.x + 928);
+      this.puzzles.push(new Puzzle(this, data, open, {
+        wrong: (puzzle, mistakes) => this.puzzleWrong(puzzle, mistakes),
+        solved: () => {
+          this.score += 500;
+          this.cfg.host.toast("Teka-teki terpecahkan! +500");
+          this.time.delayedCall(900, () => this.releaseRoom());
+          this.hudClock = 0;
+        },
+      }));
+    }
 
     this.cameras.main.scrollY = this.floor;
     for (const data of level.enemies) if (data.x > this.safe.x + 200) this.addEnemy(data);
@@ -141,8 +184,7 @@ export default class LevelScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, sync);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.POST_UPDATE, sync));
     this.cfg.input.clear();
-    const explore: Track = (["explore-a", "explore-b", "explore-c"] as const)[(level.order - 1) % 3];
-    audio.music(explore);
+    audio.music(level.id);
     this.emitHud();
   }
 
@@ -236,7 +278,8 @@ export default class LevelScene extends Phaser.Scene {
     if (this.over) return;
 
     const player = this.player;
-    player.update(delta, input, this.world.ground(player));
+    player.follow(this.world.slopeY(player.x));
+    player.update(delta, input, this.world.ground(player), (direction) => this.world.climbable(player, direction));
     this.handleActions(delta);
     player.animate();
     const view = this.cameras.main.worldView;
@@ -249,11 +292,15 @@ export default class LevelScene extends Phaser.Scene {
     }
     this.boss?.update(delta);
     this.combat.update(delta);
+    this.ally.update(delta);
+    for (const puzzle of this.puzzles) puzzle.update(delta, player.x);
+    this.updateBuffs(delta);
     this.world.update(delta, player);
     this.updateContacts();
     this.updatePickups();
     this.updateTriggers();
     this.updateSiege();
+    this.updateRoom();
 
     this.safe = this.world.safeSpot(player) ?? this.safe;
     if (Number(this.gate.frame.name) === 0 && player.x > this.cfg.level.arenaX - 360) {
@@ -275,15 +322,109 @@ export default class LevelScene extends Phaser.Scene {
     }
   }
 
+  /** Kamera berhenti di tengah ruang teka-teki agar papan dan semua objek terlihat utuh. */
+  private updateRoom(): void {
+    if (this.siege || this.bossStarted) return;
+    const { x } = this.player;
+    const inside = this.puzzles.find((z) => x >= z.data.x + 40 && x < z.data.x + (z.done ? 640 : 930));
+    if (inside === this.room) return;
+    if (inside && !inside.done) {
+      this.room = inside;
+      this.cameras.main.stopFollow();
+      this.cameras.main.pan(inside.data.x + 480, CFG.height / 2 + this.floor, 420, "Sine.easeInOut", true);
+    } else if (!inside) {
+      this.releaseRoom();
+    }
+  }
+
+  private releaseRoom(): void {
+    if (!this.room) return;
+    this.room = null;
+    this.cameras.main.panEffect.reset();
+    this.cameras.main.startFollow(this.player.actor, true, 0.12, 0.12);
+    this.cameras.main.setFollowOffset(-80, 0);
+  }
+
+  private updateBuffs(delta: number): void {
+    this.magnet = Math.max(0, this.magnet - delta);
+    this.comboTime = Math.max(0, this.comboTime - delta);
+    if (this.comboTime <= 0) this.combo = 0;
+    if (this.magnet > 0) this.pull(this.player.x, this.player.y, 300);
+    // Wujud raksasa melindas kuman yang tersentuh.
+    this.stomp = Math.max(0, this.stomp - delta);
+    if (this.player.giant <= 0 || this.stomp > 0) return;
+    this.stomp = 350;
+    const box = new Phaser.Geom.Rectangle(this.player.x - 55, this.player.y - 80, 110, 130);
+    for (const enemy of this.enemies) {
+      if (enemy.alive && Phaser.Geom.Intersects.RectangleToRectangle(box, enemy.actor.getBounds())) this.combat.damageEnemy(enemy, 6);
+    }
+    this.combat.damageBoss(box, 3, "special", false);
+  }
+
+  private pull(x: number, y: number, radius: number): void {
+    for (const item of this.pickups) {
+      if (item.data.kind === "ally" || Phaser.Math.Distance.Between(x, y, item.view.x, item.view.y) > radius) continue;
+      this.tweens.killTweensOf(item.view);
+      item.view.x = Phaser.Math.Linear(item.view.x, x, 0.1);
+      item.view.y = Phaser.Math.Linear(item.view.y, y, 0.1);
+    }
+  }
+
+  private puzzleWrong(puzzle: PuzzleData, mistakes: number): void {
+    this.cfg.host.toast("Belum tepat, coba lagi.");
+    if (puzzle.kind === "riddle") {
+      for (const dx of [640, 800]) this.addEnemy({ x: puzzle.x + dx, y: 440, kind: "small", range: 60 });
+    }
+    if (mistakes === 3) this.say(DIALOGUES["puzzle-hint"], "normal");
+  }
+
+  /** Efek barang istimewa dan peti. */
+  private reward(kind: PickupKind, info?: string): void {
+    const player = this.player;
+    const host = this.cfg.host;
+    if (kind === "chest") {
+      audio.play("chest");
+      const options: [PickupKind, string?][] = [["giant"], ["spirit"], ["speed"], ["magnet"], ["ultimate"], ["health"], ["ally", Phaser.Utils.Array.GetRandom(Object.keys(ALLIES))]];
+      const [next, extra] = Phaser.Utils.Array.GetRandom(options);
+      this.reward(next, extra);
+      return;
+    }
+    if (kind === "health") player.hp = Math.min(CFG.player.maxHealth, player.hp + 4);
+    if (kind === "energy") player.energy = CFG.player.maxEnergy;
+    if (kind === "shield") player.shield = 6000;
+    if (kind === "ultimate") this.combat.charge(50);
+    if (kind === "giant") { player.giant = 12000; audio.play("transform"); host.toast("Wujud Raksasa! Lindas kuman."); }
+    if (kind === "spirit") { player.spirit = 10000; audio.play("transform"); host.toast("Wujud Roh! Kebal dan bisa terbang (tahan lompat)."); }
+    if (kind === "speed") { player.speed = 12000; audio.play("item"); host.toast("Sepatu Kilat!"); }
+    if (kind === "magnet") { this.magnet = 20000; audio.play("item"); host.toast("Magnet Sehat: barang tertarik."); }
+    if (kind === "ally" && info && info in ALLIES) {
+      const id = info as AllyId;
+      this.ally.summon(id);
+      const { name, skill } = ALLIES[id];
+      host.toast(`${name} bergabung!`);
+      if (!this.fired.has(`ally-${id}`)) {
+        this.fired.add(`ally-${id}`);
+        this.say([{ speaker: "jakir", text: `{nama}, kenalkan ${name}. Ia akan ${skill}.` }], "normal");
+      }
+    }
+  }
+
   private handleActions(delta: number): void {
     const { input, weapons, host } = this.cfg;
     weapons.tick(delta);
     this.assistCooldown = Math.max(0, this.assistCooldown - delta);
     // Senjata bisa diganti dari menu jeda.
     this.player.weapon = weapons.active;
+    if (input.consume("wheel")) {
+      host.wheelRequest();
+      return;
+    }
+    const slot = input.takeSlot();
+    const picked = slot === null ? undefined : weapons.ranged[slot];
     const step = input.consume("next") ? 1 : input.consume("prev") ? -1 : 0;
-    if (step !== 0) {
-      const id = weapons.cycle(step);
+    if (step !== 0 || picked) {
+      if (picked) weapons.select(picked);
+      const id = picked ?? weapons.cycle(step as 1 | -1);
       this.player.weapon = id;
       audio.play("select");
       host.weapon(id);
@@ -333,7 +474,11 @@ export default class LevelScene extends Phaser.Scene {
 
   private killed(enemy: Enemy): void {
     this.germs += 1;
-    this.score += enemy.kind === "elite" ? 400 : 50;
+    this.combo += 1;
+    this.comboTime = 4500;
+    this.bestCombo = Math.max(this.bestCombo, this.combo);
+    const base = enemy.kind === "elite" ? 400 : 50;
+    this.score += Math.round(base * (1 + Math.min(20, this.combo - 1) * 0.2) * (this.magnet > 0 ? 2 : 1));
     this.player.energy = Math.min(CFG.player.maxEnergy, this.player.energy + 3);
   }
 
@@ -374,10 +519,7 @@ export default class LevelScene extends Phaser.Scene {
       this.score += 20;
       audio.play("select");
       const { kind, info } = item.data;
-      if (kind === "health") this.player.hp = Math.min(CFG.player.maxHealth, this.player.hp + 4);
-      if (kind === "energy") this.player.energy = CFG.player.maxEnergy;
-      if (kind === "shield") this.player.shield = 6000;
-      if (kind === "ultimate") this.combat.charge(50);
+      if (kind !== "knowledge") this.reward(kind, info);
       if (kind === "knowledge" && info) {
         this.knowledge += 1;
         this.score += 80;
@@ -465,6 +607,14 @@ export default class LevelScene extends Phaser.Scene {
       gravity: (scale, ms) => this.world.gravity(scale, ms),
       chill: (ms) => { this.player.frozen = ms; },
       shake: () => { if (!this.cfg.calm) this.cameras.main.shake(140, 0.006); },
+      announce: (name) => {
+        const boss = BOSSES[level.boss];
+        const text = this.add.text(CFG.width / 2, 150, `${boss.name}: ${name.toUpperCase()}!`, { fontSize: "34px", fontStyle: "bold", color: "#fde047", stroke: "#7f1d1d", strokeThickness: 8 })
+          .setOrigin(0.5).setScrollFactor(0).setDepth(30).setScale(2);
+        this.tweens.add({ targets: text, scale: 1, duration: 220 });
+        this.tweens.add({ targets: text, alpha: 0, delay: 1300, duration: 300, onComplete: () => text.destroy() });
+        if (!this.cfg.calm) this.cameras.main.flash(200, 255, 60, 60);
+      },
     };
     const boss = new Boss(this, BOSSES[level.boss], context);
     this.boss = boss;
@@ -492,6 +642,7 @@ export default class LevelScene extends Phaser.Scene {
   private result(won: boolean): void {
     this.cfg.host.end({
       level: this.cfg.level.id, won, germs: this.germs, knowledge: this.knowledge, checkpoint: this.reached,
+      combo: this.bestCombo, rank: won && this.player.hp >= 6 && this.bestCombo >= 5 ? "S" : won && this.player.hp >= 3 ? "A" : "B",
       score: this.score + (won ? 1500 + this.player.hp * 100 : 0),
     });
   }
@@ -504,6 +655,7 @@ export default class LevelScene extends Phaser.Scene {
     audio.music(null);
     const { x } = this.player;
     this.player.explode();
+    this.ally.dismiss();
     if (!this.cfg.calm) this.cameras.main.shake(320, 0.012);
     // Tunggu ledakan selesai, baru JAKIR memanggil.
     this.time.delayedCall(1100, () => {
@@ -533,6 +685,18 @@ export default class LevelScene extends Phaser.Scene {
     });
   }
 
+  private buffs(): Buff[] {
+    const player = this.player;
+    const list: Buff[] = [
+      { id: "giant", label: "Raksasa", left: player.giant / 12000 },
+      { id: "spirit", label: "Roh", left: player.spirit / 10000 },
+      { id: "speed", label: "Kilat", left: player.speed / 12000 },
+      { id: "magnet", label: "Magnet", left: this.magnet / 20000 },
+      { id: "ally", label: this.ally.id ? ALLIES[this.ally.id].name : "", left: this.ally.left },
+    ];
+    return list.filter((item) => item.left > 0);
+  }
+
   private emitHud(): void {
     const { weapons, host, level } = this.cfg;
     const boss = this.boss;
@@ -541,6 +705,7 @@ export default class LevelScene extends Phaser.Scene {
       hp: player.hp, maxHp: CFG.player.maxHealth,
       energy: Math.floor(player.energy), maxEnergy: CFG.player.maxEnergy,
       ultimate: Math.floor(this.combat.ultimate),
+      combo: this.combo, buffs: this.buffs(),
       weapon: weapons.active, owned: weapons.owned, score: this.score, knowledge: this.knowledge,
       assist: 1 - this.assistCooldown / CFG.assist.cooldownMs,
       dash: 1 - player.dashCooldown / CFG.player.dashCooldown,

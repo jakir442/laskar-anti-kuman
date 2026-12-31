@@ -3,9 +3,9 @@ import type { BossDefinition, BossId } from "../types";
 const boss = (
   id: BossId, name: string, title: string, hp: number, hover: boolean, color: number,
   weakness: BossDefinition["weakness"], reward: BossDefinition["reward"], phases: BossDefinition["phases"],
-): BossDefinition => ({ id, name, title, hp, hover, color, weakness, reward, phases });
+): Omit<BossDefinition, "ultimate"> => ({ id, name, title, hp, hover, color, weakness, reward, phases });
 
-export const BOSSES: Record<BossId, BossDefinition> = {
+const RAW: Record<BossId, Omit<BossDefinition, "ultimate">> = {
   aerovex: boss("aerovex", "AEROVEX", "The Stale Air Sentinel", 80, true, 0x38bdf8, "sword", "aero", [
     { below: 1, attacks: ["gust", "volley", "dive"], rest: 1200 },
     { below: 0.5, attacks: ["vacuum", "rain", "gust", "dive"], rest: 900 },
@@ -48,3 +48,21 @@ export const BOSSES: Record<BossId, BossDefinition> = {
     { below: 0.33, attacks: ["nova", "lava", "beam", "rocks", "ring", "gravity"], rest: 750 },
   ]),
 };
+
+/** Jurus pamungkas khas: gabungan berurutan dari pola boss sendiri. */
+const ULTIMATES: Record<BossId, BossDefinition["ultimate"]> = {
+  aerovex: { name: "Badai Hampa", attacks: ["vacuum", "rain"] },
+  crowdex: { name: "Sesak Total", attacks: ["drones", "cross"] },
+  stigmax: { name: "Teror Bayangan", attacks: ["illusion", "pillars"] },
+  pyroclast: { name: "Letusan Tungku", attacks: ["lava", "fireballs"] },
+  cryovant: { name: "Zaman Es", attacks: ["frost", "icicles", "shards"] },
+  voltarix: { name: "Sirkuit Kiamat", attacks: ["grid", "strikes"] },
+  tremorax: { name: "Gempa Purba", attacks: ["quake", "rocks", "burrow"] },
+  toximor: { name: "Banjir Racun", attacks: ["fog", "globs"] },
+  nebulord: { name: "Keruntuhan Orbit", attacks: ["gravity", "meteors", "ring"] },
+  omega: { name: "Akhir Segala Napas", attacks: ["nova", "strikes", "meteors"] },
+};
+
+export const BOSSES = Object.fromEntries(
+  Object.entries(RAW).map(([id, data]) => [id, { ...data, ultimate: ULTIMATES[id as BossId] }]),
+) as Record<BossId, BossDefinition>;
