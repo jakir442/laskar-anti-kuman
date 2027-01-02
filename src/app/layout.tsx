@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 // Ganti dengan domain produksi yang benar setelah deployment.
-const siteUrl = "https://domain-kamu.com";
+const siteUrl = "https://laskar-anti-kuman.vercel.app/";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
